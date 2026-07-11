@@ -229,7 +229,14 @@ export type Database = {
           id: string
           invoice_number: string
           paid_at: string | null
+          payment_method: string | null
+          payment_note: string | null
+          payment_reference: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_slug: string | null
           status: string
+          submitted_at: string | null
           user_id: string
         }
         Insert: {
@@ -241,7 +248,14 @@ export type Database = {
           id?: string
           invoice_number: string
           paid_at?: string | null
+          payment_method?: string | null
+          payment_note?: string | null
+          payment_reference?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_slug?: string | null
           status?: string
+          submitted_at?: string | null
           user_id: string
         }
         Update: {
@@ -253,7 +267,14 @@ export type Database = {
           id?: string
           invoice_number?: string
           paid_at?: string | null
+          payment_method?: string | null
+          payment_note?: string | null
+          payment_reference?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_slug?: string | null
           status?: string
+          submitted_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -288,6 +309,42 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      payment_methods: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          instructions: string | null
+          is_active: boolean
+          label: string
+          method_type: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          details: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          label: string
+          method_type: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          label?: string
+          method_type?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }
