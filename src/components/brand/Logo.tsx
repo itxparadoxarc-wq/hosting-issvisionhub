@@ -1,4 +1,4 @@
-import logoAsset from "@/assets/iss-visionhub-logo.png.asset.json";
+const logoUrl = "/logo.png";
 
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
   return (
