@@ -13,15 +13,30 @@ function AdminHome() {
   const [stats, setStats] = useState<{ users?: number; projects?: number; invoices?: number; plans?: number }>({});
 
   useEffect(() => {
-    (async () => {
+    const cached = sessionStorage.getItem("admin_dashboard_stats");
+    if (cached) {
+      const parsed = JSON.parse(cached) as { at: number; stats: typeof stats };
+      if (Date.now() - parsed.at < 60_000) setStats(parsed.stats);
+    }
+
+    const run = async () => {
       const [u, p, i, pl] = await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase.from("projects").select("id", { count: "exact", head: true }),
         supabase.from("invoices").select("id", { count: "exact", head: true }),
         supabase.from("hosting_plans").select("id", { count: "exact", head: true }),
       ]);
-      setStats({ users: u.count ?? 0, projects: p.count ?? 0, invoices: i.count ?? 0, plans: pl.count ?? 0 });
-    })();
+      const nextStats = { users: u.count ?? 0, projects: p.count ?? 0, invoices: i.count ?? 0, plans: pl.count ?? 0 };
+      setStats(nextStats);
+      sessionStorage.setItem("admin_dashboard_stats", JSON.stringify({ at: Date.now(), stats: nextStats }));
+    };
+
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 1200 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(run, 250);
+    return () => window.clearTimeout(id);
   }, []);
 
   const tiles = [
@@ -53,7 +68,7 @@ function AdminHome() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map((t) => (
           <Link key={t.to} to={t.to}>
-            <Card className="group h-full border-border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40">
+            <Card className="group h-full border-border bg-card p-5 shadow-card transition-colors hover:border-primary/40">
               <div className="flex items-start justify-between">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-brand-soft ring-1 ring-inset ring-white/10">
                   <t.icon className="h-5 w-5 text-primary" />

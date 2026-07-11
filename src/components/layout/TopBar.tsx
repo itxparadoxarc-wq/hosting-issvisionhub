@@ -12,29 +12,35 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/hooks/use-role";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import type { User } from "@supabase/supabase-js";
 
 type Notification = Tables<"notifications">;
 
-export function TopBar({ children, onOpenCommand }: { children?: ReactNode; onOpenCommand: () => void }) {
-  const [email, setEmail] = useState<string>("");
+export function TopBar({ children, onOpenCommand, user }: { children?: ReactNode; onOpenCommand: () => void; user?: User }) {
+  const email = user?.email ?? "";
   const [notifs, setNotifs] = useState<Notification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
   const { role } = useRole();
   const navigate = useNavigate();
 
   async function loadNotifs() {
     const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(20);
     setNotifs(data ?? []);
+    setUnread((data ?? []).filter((n) => !n.read).length);
   }
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
-    loadNotifs();
-    const channel = supabase
-      .channel("topbar-notifs")
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => loadNotifs())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("read", false)
+      .then(({ count }) => setUnread(count ?? 0));
   }, []);
+
+  useEffect(() => {
+    if (notifOpen && notifs.length === 0) void loadNotifs();
+  }, [notifOpen, notifs.length]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -48,12 +54,11 @@ export function TopBar({ children, onOpenCommand }: { children?: ReactNode; onOp
   }, [onOpenCommand]);
 
   const initials = (email || "?").slice(0, 2).toUpperCase();
-  const unread = notifs.filter((n) => !n.read).length;
-
   async function markAllRead() {
     const ids = notifs.filter((n) => !n.read).map((n) => n.id);
     if (!ids.length) return;
     await supabase.from("notifications").update({ read: true }).in("id", ids);
+    setUnread(0);
     loadNotifs();
   }
 
@@ -78,7 +83,7 @@ export function TopBar({ children, onOpenCommand }: { children?: ReactNode; onOp
       </button>
 
       <div className="ml-auto flex items-center gap-2">
-        <Popover>
+        <Popover open={notifOpen} onOpenChange={setNotifOpen}>
           <PopoverTrigger asChild>
             <button className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/60 transition-colors hover:border-primary/40">
               <Bell className="h-4 w-4" />

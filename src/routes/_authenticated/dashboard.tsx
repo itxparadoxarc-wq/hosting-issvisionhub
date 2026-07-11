@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import {
   Activity, Rocket, HardDrive, Globe, ShieldCheck, Zap, Server, Gauge, CheckCircle2,
   ArrowUpRight, Clock, Wifi, GitBranch, FileText, LifeBuoy, Circle,
@@ -9,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — ISS VisionHub Portal" }] }),
@@ -17,18 +15,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardPage() {
-  const [name, setName] = useState<string>("there");
-
-  useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
-      const meta = data.user.user_metadata as { full_name?: string };
-      if (meta?.full_name) return setName(meta.full_name.split(" ")[0]);
-      const { data: p } = await supabase.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
-      if (p?.full_name) setName(p.full_name.split(" ")[0]);
-      else setName((data.user.email ?? "there").split("@")[0]);
-    });
-  }, []);
+  const { user } = Route.useRouteContext() as { user?: { email?: string | null; user_metadata?: { full_name?: string } } };
+  const name = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
 
   return (
     <div className="space-y-6">
@@ -39,7 +27,6 @@ function DashboardPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground backdrop-blur">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
               </span>
               All systems operational
