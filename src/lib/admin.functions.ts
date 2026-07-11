@@ -209,3 +209,231 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/* ============================================================
+ * Manual invoicing (Option A: no card processor)
+ * ============================================================ */
+
+function invoiceNumber() {
+  const d = new Date();
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `INV-${y}${m}-${rnd}`;
+}
+
+export const createInvoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: {
+    user_id: string;
+    amount: number;
+    currency?: string;
+    description?: string;
+    plan_slug?: string;
+    due_date?: string | null;
+    period_start?: string | null;
+    period_end?: string | null;
+  }) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        amount: z.number().positive(),
+        currency: z.string().min(3).max(3).default("USD"),
+        description: z.string().max(500).optional(),
+        plan_slug: z.string().max(64).optional(),
+        due_date: z.string().nullable().optional(),
+        period_start: z.string().nullable().optional(),
+        period_end: z.string().nullable().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("invoices")
+      .insert({
+        user_id: data.user_id,
+        invoice_number: invoiceNumber(),
+        amount: data.amount,
+        currency: data.currency ?? "USD",
+        description: data.description ?? null,
+        plan_slug: data.plan_slug ?? null,
+        due_date: data.due_date ?? null,
+        period_start: data.period_start ?? null,
+        period_end: data.period_end ?? null,
+        status: "pending",
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("notifications").insert({
+      user_id: data.user_id,
+      title: `New invoice ${row.invoice_number}`,
+      body: `An invoice for ${row.currency} ${Number(row.amount).toFixed(2)} was created. Please review the payment instructions in your billing page.`,
+      type: "billing",
+    });
+    return { id: row.id, invoice_number: row.invoice_number };
+  });
+
+export const setInvoiceStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { invoice_id: string; status: "pending" | "submitted" | "paid" | "overdue" | "cancelled" }) =>
+    z
+      .object({
+        invoice_id: z.string().uuid(),
+        status: z.enum(["pending", "submitted", "paid", "overdue", "cancelled"]),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("invoices")
+      .update({ status: data.status })
+      .eq("id", data.invoice_id)
+      .select("user_id, invoice_number, amount, currency")
+      .single();
+    if (error) throw new Error(error.message);
+    if (data.status === "paid") {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: row.user_id,
+        title: `Payment received for ${row.invoice_number}`,
+        body: `Thank you — we confirmed your payment of ${row.currency} ${Number(row.amount).toFixed(2)}.`,
+        type: "billing",
+      });
+    }
+    return { ok: true };
+  });
+
+export const deleteInvoice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { invoice_id: string }) =>
+    z.object({ invoice_id: z.string().uuid() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("invoices").delete().eq("id", data.invoice_id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Client submits a manual payment claim on their invoice. */
+export const submitInvoicePayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { invoice_id: string; payment_method: string; payment_reference: string; payment_note?: string }) =>
+    z
+      .object({
+        invoice_id: z.string().uuid(),
+        payment_method: z.string().min(1).max(64),
+        payment_reference: z.string().min(1).max(200),
+        payment_note: z.string().max(1000).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthCtx;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: inv, error: fetchErr } = await supabaseAdmin
+      .from("invoices")
+      .select("id, user_id, invoice_number, amount, currency, status")
+      .eq("id", data.invoice_id)
+      .single();
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (inv.user_id !== ctx.userId) throw new Error("Forbidden");
+    if (inv.status === "paid") throw new Error("Invoice is already marked paid.");
+    const { error } = await supabaseAdmin
+      .from("invoices")
+      .update({
+        status: "submitted",
+        payment_method: data.payment_method,
+        payment_reference: data.payment_reference,
+        payment_note: data.payment_note ?? null,
+        submitted_at: new Date().toISOString(),
+      })
+      .eq("id", data.invoice_id);
+    if (error) throw new Error(error.message);
+    // Notify all admins
+    const { data: admins } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
+    if (admins?.length) {
+      await supabaseAdmin.from("notifications").insert(
+        admins.map((a) => ({
+          user_id: a.user_id,
+          title: `Payment submitted for ${inv.invoice_number}`,
+          body: `A client submitted a payment claim via ${data.payment_method}. Reference: ${data.payment_reference}. Please verify and mark as paid.`,
+          type: "billing",
+        })),
+      );
+    }
+    return { ok: true };
+  });
+
+/* ============================================================
+ * Payment methods (admin-managed, shown to clients)
+ * ============================================================ */
+
+export const upsertPaymentMethod = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: {
+    id?: string;
+    label: string;
+    method_type: string;
+    details: string;
+    instructions?: string;
+    is_active: boolean;
+    sort_order?: number;
+  }) =>
+    z
+      .object({
+        id: z.string().uuid().optional(),
+        label: z.string().min(1).max(120),
+        method_type: z.string().min(1).max(40),
+        details: z.string().min(1).max(2000),
+        instructions: z.string().max(2000).optional(),
+        is_active: z.boolean(),
+        sort_order: z.number().int().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.id) {
+      const { error } = await supabaseAdmin
+        .from("payment_methods")
+        .update({
+          label: data.label,
+          method_type: data.method_type,
+          details: data.details,
+          instructions: data.instructions ?? null,
+          is_active: data.is_active,
+          sort_order: data.sort_order ?? 0,
+        })
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin.from("payment_methods").insert({
+        label: data.label,
+        method_type: data.method_type,
+        details: data.details,
+        instructions: data.instructions ?? null,
+        is_active: data.is_active,
+        sort_order: data.sort_order ?? 0,
+      });
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const deletePaymentMethod = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("payment_methods").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
