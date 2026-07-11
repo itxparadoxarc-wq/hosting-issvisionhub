@@ -228,7 +228,6 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
         amount: Number(amount),
         currency,
         description: description || undefined,
-        plan_slug: planSlug || undefined,
         due_date: dueDate || null,
       }});
       toast.success("Invoice created and client notified");
