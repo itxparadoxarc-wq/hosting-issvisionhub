@@ -167,7 +167,20 @@
     background-image:
       radial-gradient(1200px 600px at 15% -10%, oklch(0.82 0.14 195 / 0.08), transparent 60%),
       radial-gradient(1000px 500px at 100% 0%, oklch(0.78 0.19 155 / 0.06), transparent 60%);
-    background-attachment: fixed;
+    /* background-attachment: fixed destroys mobile scroll perf */
+    background-attachment: scroll;
+    overflow-x: hidden;
+  }
+  @media (min-width: 1024px) {
+    body { background-attachment: fixed; }
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
 }
