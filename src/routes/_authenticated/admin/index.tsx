@@ -35,8 +35,8 @@ function AdminHome() {
       const id = window.requestIdleCallback(run, { timeout: 1200 });
       return () => window.cancelIdleCallback(id);
     }
-    const id = window.setTimeout(run, 250);
-    return () => window.clearTimeout(id);
+    const id = globalThis.setTimeout(run, 250);
+    return () => globalThis.clearTimeout(id);
   }, []);
 
   const tiles = [
