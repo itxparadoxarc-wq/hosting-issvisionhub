@@ -60,6 +60,7 @@ const adminGroup: { label: string; items: Item[] } = {
     { title: "Plans", url: "/admin/plans", icon: Layers },
     { title: "Broadcasts", url: "/admin/broadcasts", icon: Megaphone },
     { title: "Activity", url: "/admin/logs", icon: ScrollText },
+    { title: "Payment methods", url: "/admin/payment-methods", icon: CreditCard },
   ],
 };
 
