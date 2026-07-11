@@ -1,11 +1,14 @@
-import { Eye } from "lucide-react";
+import logoAsset from "@/assets/iss-visionhub-logo.png.asset.json";
 
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-brand shadow-glow">
-        <Eye className="h-5 w-5 text-[oklch(0.14_0.03_250)]" strokeWidth={2.5} />
-        <div className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-white/20" />
+      <div className="relative flex h-10 w-10 items-center justify-center rounded-lg">
+        <img
+          src={logoAsset.url}
+          alt="ISS VisionHub"
+          className="h-10 w-10 object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+        />
       </div>
       {!collapsed && (
         <div className="flex flex-col leading-none">
