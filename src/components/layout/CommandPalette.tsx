@@ -12,7 +12,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const go = (path: string) => {
     onOpenChange(false);
-    navigate({ to: path });
+    navigate({ to: path as never });
   };
 
   const signOut = async () => {
@@ -28,11 +28,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Navigation">
           <CommandItem onSelect={() => go("/dashboard")}><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</CommandItem>
+          <CommandItem onSelect={() => go("/projects")}><FolderGit2 className="mr-2 h-4 w-4" />Projects</CommandItem>
+          <CommandItem onSelect={() => go("/deployments")}><Rocket className="mr-2 h-4 w-4" />Deployments</CommandItem>
+          <CommandItem onSelect={() => go("/domains")}><Globe className="mr-2 h-4 w-4" />Domains</CommandItem>
+          <CommandItem onSelect={() => go("/domains")}><ShieldCheck className="mr-2 h-4 w-4" />SSL</CommandItem>
           <CommandItem onSelect={() => go("/dashboard")}><Server className="mr-2 h-4 w-4" />Hosting</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><FolderGit2 className="mr-2 h-4 w-4" />Projects</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><Globe className="mr-2 h-4 w-4" />Domains</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><ShieldCheck className="mr-2 h-4 w-4" />SSL</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><Rocket className="mr-2 h-4 w-4" />Deployments</CommandItem>
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Account">
