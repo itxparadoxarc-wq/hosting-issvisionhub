@@ -1,0 +1,353 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+import {
+  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles,
+} from "lucide-react";
+import {
+  listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
+  resetUserPassword, deleteUserAccount,
+} from "@/lib/admin.functions";
+
+export const Route = createFileRoute("/_authenticated/admin/users")({
+  head: () => ({ meta: [{ title: "Users — Admin — ISS VisionHub" }] }),
+  component: AdminUsersPage,
+});
+
+type Row = Awaited<ReturnType<typeof listAllUsers>>["users"][number];
+
+function AdminUsersPage() {
+  const listFn = useServerFn(listAllUsers);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [search, setSearch] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await listFn();
+      setRows(res.users);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to load users");
+    }
+  }, [listFn]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const filtered = rows?.filter((r) => {
+    const q = search.toLowerCase();
+    return (
+      !q ||
+      (r.email ?? "").toLowerCase().includes(q) ||
+      (r.full_name ?? "").toLowerCase().includes(q) ||
+      (r.client_domain ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-surface p-6 sm:p-8 shadow-elevated">
+        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: "var(--gradient-glow)" }} />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground backdrop-blur">
+              <Users className="h-3 w-3" /> Users
+            </div>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Account <span className="text-gradient-brand">management</span>
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Create client and admin accounts, reset passwords, promote or disable users.
+            </p>
+          </div>
+          <CreateAccountDialog onDone={load} />
+        </div>
+      </div>
+
+      <Card className="border-border bg-card p-4 shadow-card">
+        <div className="flex items-center gap-2">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by email, name or domain…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 border-none bg-transparent focus-visible:ring-0"
+          />
+        </div>
+      </Card>
+
+      <Card className="border-border bg-card shadow-card overflow-hidden">
+        {rows === null ? (
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14" />)}
+          </div>
+        ) : filtered && filtered.length === 0 ? (
+          <div className="p-12 text-center text-sm text-muted-foreground">No users match your search.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="p-3 text-left">User</th>
+                  <th className="p-3 text-left">Role</th>
+                  <th className="p-3 text-left">Domain</th>
+                  <th className="p-3 text-left">Status</th>
+                  <th className="p-3 text-left">Last sign-in</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filtered!.map((r) => (
+                  <UserRow key={r.id} row={r} onChange={load} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
+  const setActive = useServerFn(setUserActive);
+  const setRole = useServerFn(setUserRole);
+  const resetPw = useServerFn(resetUserPassword);
+  const del = useServerFn(deleteUserAccount);
+
+  async function toggleActive() {
+    try {
+      await setActive({ data: { user_id: row.id, is_active: !row.is_active } });
+      toast.success(row.is_active ? "Account disabled" : "Account enabled");
+      onChange();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  }
+  async function toggleRole() {
+    const next = row.role === "admin" ? "client" : "admin";
+    try {
+      await setRole({ data: { user_id: row.id, role: next } });
+      toast.success(`Role set to ${next}`);
+      onChange();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  }
+  async function doReset() {
+    const pw = prompt("Enter a new password (min. 8 characters):");
+    if (!pw) return;
+    if (pw.length < 8) return toast.error("Password must be at least 8 characters");
+    try {
+      await resetPw({ data: { user_id: row.id, password: pw } });
+      toast.success("Password reset");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  }
+  async function doDelete() {
+    if (!confirm(`Delete ${row.email} permanently? This cannot be undone.`)) return;
+    try {
+      await del({ data: { user_id: row.id } });
+      toast.success("User deleted");
+      onChange();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  }
+
+  return (
+    <tr className="hover:bg-background/40">
+      <td className="p-3">
+        <div className="font-medium">{row.full_name || "—"}</div>
+        <div className="text-xs text-muted-foreground">{row.email}</div>
+      </td>
+      <td className="p-3">
+        {row.role === "admin" ? (
+          <Badge className="bg-primary/15 text-primary border-primary/30">Admin</Badge>
+        ) : (
+          <Badge variant="outline" className="text-muted-foreground">Client</Badge>
+        )}
+      </td>
+      <td className="p-3 font-mono text-xs">{row.client_domain ?? "—"}</td>
+      <td className="p-3">
+        {row.is_active ? (
+          <Badge className="bg-success/15 text-success border-success/30">Active</Badge>
+        ) : (
+          <Badge variant="outline" className="border-destructive/40 text-destructive">Disabled</Badge>
+        )}
+      </td>
+      <td className="p-3 text-xs text-muted-foreground">
+        {row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleString() : "Never"}
+      </td>
+      <td className="p-3 text-right">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={toggleRole}>
+              <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={toggleActive}>
+              <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={doReset}>
+              <KeyRound className="mr-2 h-4 w-4" /> Reset password
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
+              <Trash2 className="mr-2 h-4 w-4" /> Delete account
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </td>
+    </tr>
+  );
+}
+
+function generatePassword(len = 16) {
+  const alpha = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
+  let out = "";
+  const arr = new Uint32Array(len);
+  crypto.getRandomValues(arr);
+  for (let i = 0; i < len; i++) out += alpha[arr[i] % alpha.length];
+  return out;
+}
+
+function CreateAccountDialog({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"client" | "admin">("client");
+  const [busy, setBusy] = useState(false);
+  const [domain, setDomain] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [company, setCompany] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState(generatePassword());
+  const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
+  const createClient = useServerFn(createClientAccount);
+  const createAdmin = useServerFn(createAdminAccount);
+
+  function resetForm() {
+    setDomain(""); setFullName(""); setCompany(""); setEmail("");
+    setPassword(generatePassword()); setCreatedInfo(null);
+  }
+
+  async function submit() {
+    setBusy(true);
+    try {
+      if (tab === "client") {
+        if (!domain || !fullName) return toast.error("Domain and full name are required");
+        const res = await createClient({ data: { domain, password, full_name: fullName, company: company || undefined } });
+        setCreatedInfo({ email: res.email, password });
+        toast.success("Client account created");
+      } else {
+        if (!email || !fullName) return toast.error("Email and full name are required");
+        await createAdmin({ data: { email, password, full_name: fullName } });
+        setCreatedInfo({ email, password });
+        toast.success("Admin account created");
+      }
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
+      <DialogTrigger asChild>
+        <Button className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
+          <UserPlus className="mr-2 h-4 w-4" /> New account
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Create a new account</DialogTitle>
+        </DialogHeader>
+
+        {createdInfo ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-success/40 bg-success/5 p-4">
+              <div className="flex items-center gap-2 text-success">
+                <Sparkles className="h-4 w-4" /><span className="font-semibold text-sm">Account ready</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">Share these credentials with the account owner.</p>
+            </div>
+            <CredLine label="Login email" value={createdInfo.email} />
+            <CredLine label="Password" value={createdInfo.password} mono />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { resetForm(); }}>Create another</Button>
+              <Button onClick={() => setOpen(false)} className="bg-gradient-brand text-[oklch(0.14_0.03_250)]">Done</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Tabs value={tab} onValueChange={(v) => setTab(v as "client" | "admin")}>
+              <TabsList className="grid grid-cols-2">
+                <TabsTrigger value="client">Client</TabsTrigger>
+                <TabsTrigger value="admin">Admin</TabsTrigger>
+              </TabsList>
+              <TabsContent value="client" className="space-y-3 mt-4">
+                <Fld label="Client website domain" placeholder="acme.com" value={domain} onChange={setDomain} />
+                <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
+                <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
+                <p className="text-xs text-muted-foreground">
+                  Login email is generated as{" "}
+                  <span className="font-mono">{domain ? `${domain.replace(/[^a-z0-9.-]/gi,"-").toLowerCase()}@clients.issvisionhub.online` : "…"}</span>
+                </p>
+              </TabsContent>
+              <TabsContent value="admin" className="space-y-3 mt-4">
+                <Fld label="Admin email" placeholder="admin@issvisionhub.online" value={email} onChange={setEmail} type="email" />
+                <Fld label="Full name" placeholder="Portal Administrator" value={fullName} onChange={setFullName} />
+              </TabsContent>
+            </Tabs>
+            <div>
+              <Label className="text-xs font-medium">Password</Label>
+              <div className="mt-1 flex gap-2">
+                <Input value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono" />
+                <Button type="button" variant="outline" onClick={() => setPassword(generatePassword())}>
+                  <Sparkles className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button onClick={submit} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
+                {busy ? "Creating…" : "Create account"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Fld({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  return (
+    <div>
+      <Label className="text-xs font-medium">{label}</Label>
+      <Input className="mt-1" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+    </div>
+  );
+}
+
+function CredLine({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  async function copy() {
+    await navigator.clipboard.writeText(value);
+    toast.success(`${label} copied`);
+  }
+  return (
+    <div className="rounded-lg border border-border bg-background/50 p-3">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <span className={mono ? "font-mono text-sm break-all" : "text-sm break-all"}>{value}</span>
+        <Button variant="ghost" size="icon" onClick={copy}><Copy className="h-4 w-4" /></Button>
+      </div>
+    </div>
+  );
+}

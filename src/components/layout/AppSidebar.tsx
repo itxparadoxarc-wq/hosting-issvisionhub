@@ -1,8 +1,8 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Server, FolderGit2, Globe, ShieldCheck, Rocket, BarChart3,
-  Activity, HardDrive, Network, Archive, CreditCard, Receipt, LifeBuoy,
-  Bell, User as UserIcon, Settings, LogOut,
+  Activity, HardDrive, Archive, CreditCard, Receipt, LifeBuoy,
+  Bell, User as UserIcon, Settings, LogOut, ShieldAlert, Users, Layers, ScrollText, Megaphone,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -12,34 +12,29 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useRole } from "@/hooks/use-role";
 
 type Item = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
 
-const groups: { label: string; items: Item[] }[] = [
-  {
-    label: "Overview",
-    items: [
-      { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-    ],
-  },
+const clientGroups: { label: string; items: Item[] }[] = [
+  { label: "Overview", items: [{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard }] },
   {
     label: "Infrastructure",
     items: [
       { title: "Projects", url: "/projects", icon: FolderGit2 },
       { title: "Deployments", url: "/deployments", icon: Rocket },
       { title: "Domains", url: "/domains", icon: Globe },
-      { title: "SSL", url: "/domains", icon: ShieldCheck },
-      { title: "DNS", url: "/domains", icon: Network },
-      { title: "Hosting", url: "/dashboard", icon: Server },
+      { title: "SSL", url: "/ssl", icon: ShieldCheck },
+      { title: "Hosting", url: "/hosting", icon: Server },
     ],
   },
   {
     label: "Insights",
     items: [
-      { title: "Analytics", url: "/dashboard", icon: BarChart3 },
-      { title: "Performance", url: "/dashboard", icon: Activity },
-      { title: "Bandwidth", url: "/dashboard", icon: HardDrive },
-      { title: "Backups", url: "/dashboard", icon: Archive },
+      { title: "Analytics", url: "/analytics", icon: BarChart3 },
+      { title: "Performance", url: "/performance", icon: Activity },
+      { title: "Bandwidth", url: "/bandwidth", icon: HardDrive },
+      { title: "Backups", url: "/backups", icon: Archive },
     ],
   },
   {
@@ -48,18 +43,32 @@ const groups: { label: string; items: Item[] }[] = [
       { title: "Billing", url: "/billing", icon: CreditCard },
       { title: "Invoices", url: "/billing", icon: Receipt },
       { title: "Notifications", url: "/notifications", icon: Bell },
+      { title: "Support", url: "/support", icon: LifeBuoy },
       { title: "Profile", url: "/settings", icon: UserIcon },
       { title: "Settings", url: "/settings", icon: Settings },
-      { title: "Support", url: "/dashboard", icon: LifeBuoy },
     ],
   },
 ];
+
+const adminGroup: { label: string; items: Item[] } = {
+  label: "Admin",
+  items: [
+    { title: "Console", url: "/admin", icon: ShieldAlert },
+    { title: "Users", url: "/admin/users", icon: Users },
+    { title: "All projects", url: "/admin/projects", icon: FolderGit2 },
+    { title: "Revenue", url: "/admin/invoices", icon: Receipt },
+    { title: "Plans", url: "/admin/plans", icon: Layers },
+    { title: "Broadcasts", url: "/admin/broadcasts", icon: Megaphone },
+    { title: "Activity", url: "/admin/logs", icon: ScrollText },
+  ],
+};
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const navigate = useNavigate();
+  const { isAdmin } = useRole();
 
   const isActive = (url: string) => pathname === url;
 
@@ -68,6 +77,8 @@ export function AppSidebar() {
     toast.success("Signed out");
     navigate({ to: "/auth", replace: true });
   }
+
+  const groups = isAdmin ? [...clientGroups, adminGroup] : clientGroups;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
