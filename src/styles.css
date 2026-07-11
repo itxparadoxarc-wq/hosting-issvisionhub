@@ -232,3 +232,20 @@
 @utility ring-brand {
   box-shadow: 0 0 0 1px oklch(0.82 0.14 195 / 0.35), 0 0 24px oklch(0.82 0.14 195 / 0.15);
 }
+
+/* Mobile perf: kill expensive backdrop blurs on small screens.
+   Tailwind's backdrop-blur-* utilities cause massive jank on mobile GPUs. */
+@media (max-width: 767px) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* Fixed background gradients repaint on every scroll frame */
+  .bg-fixed { background-attachment: scroll !important; }
+}
+
+/* Promote sticky/scrolling surfaces to their own compositor layer */
+.sticky, [data-sidebar="sidebar"] {
+  will-change: transform;
+  transform: translateZ(0);
+}
