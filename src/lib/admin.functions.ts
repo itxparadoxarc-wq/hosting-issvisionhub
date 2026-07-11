@@ -2,14 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-type AuthCtx = { supabase: { rpc: (fn: string, args: unknown) => Promise<{ data: unknown; error: unknown }> }; userId: string };
+type AuthCtx = { supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }> }; userId: string };
 
-async function requireAdmin(context: AuthCtx) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
+async function requireAdmin(context: unknown) {
+  const ctx = context as AuthCtx;
+  const { data, error } = await ctx.supabase.rpc("has_role", {
+    _user_id: ctx.userId,
     _role: "admin",
   });
-  if (error) throw new Error((error as { message?: string }).message ?? "Role check failed");
+  if (error) throw new Error(error.message ?? "Role check failed");
   if (!data) throw new Error("Forbidden: admin role required");
 }
 
