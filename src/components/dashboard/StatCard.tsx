@@ -15,12 +15,10 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40",
+        "group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card transition-colors hover:border-primary/40",
         accent && "ring-brand"
       )}
     >
-      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100"
-           style={{ backgroundImage: "var(--gradient-glow)" }} />
       <div className="relative flex items-start justify-between">
         <div>
           <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
