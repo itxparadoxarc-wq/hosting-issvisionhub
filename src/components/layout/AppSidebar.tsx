@@ -45,12 +45,12 @@ const groups: { label: string; items: Item[] }[] = [
   {
     label: "Account",
     items: [
-      { title: "Billing", url: "/dashboard", icon: CreditCard },
-      { title: "Invoices", url: "/dashboard", icon: Receipt },
+      { title: "Billing", url: "/billing", icon: CreditCard },
+      { title: "Invoices", url: "/billing", icon: Receipt },
+      { title: "Notifications", url: "/notifications", icon: Bell },
+      { title: "Profile", url: "/settings", icon: UserIcon },
+      { title: "Settings", url: "/settings", icon: Settings },
       { title: "Support", url: "/dashboard", icon: LifeBuoy },
-      { title: "Notifications", url: "/dashboard", icon: Bell },
-      { title: "Profile", url: "/dashboard", icon: UserIcon },
-      { title: "Settings", url: "/dashboard", icon: Settings },
     ],
   },
 ];

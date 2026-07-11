@@ -36,9 +36,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Account">
-          <CommandItem onSelect={() => go("/dashboard")}><CreditCard className="mr-2 h-4 w-4" />Billing</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><LifeBuoy className="mr-2 h-4 w-4" />Support</CommandItem>
-          <CommandItem onSelect={() => go("/dashboard")}><Settings className="mr-2 h-4 w-4" />Settings</CommandItem>
+          <CommandItem onSelect={() => go("/billing")}><CreditCard className="mr-2 h-4 w-4" />Billing</CommandItem>
+          <CommandItem onSelect={() => go("/notifications")}><LifeBuoy className="mr-2 h-4 w-4" />Notifications</CommandItem>
+          <CommandItem onSelect={() => go("/settings")}><Settings className="mr-2 h-4 w-4" />Settings</CommandItem>
           <CommandItem onSelect={signOut}><LogOut className="mr-2 h-4 w-4" />Sign out</CommandItem>
         </CommandGroup>
       </CommandList>
