@@ -222,6 +222,8 @@ export type Database = {
       invoices: {
         Row: {
           amount: number
+          charge_error: string | null
+          charge_reference: string | null
           created_at: string
           currency: string
           description: string | null
@@ -241,6 +243,8 @@ export type Database = {
         }
         Insert: {
           amount: number
+          charge_error?: string | null
+          charge_reference?: string | null
           created_at?: string
           currency?: string
           description?: string | null
@@ -260,6 +264,8 @@ export type Database = {
         }
         Update: {
           amount?: number
+          charge_error?: string | null
+          charge_reference?: string | null
           created_at?: string
           currency?: string
           description?: string | null
@@ -351,39 +357,75 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_start_date: string | null
+          billing_status: string | null
+          card_brand: string | null
+          card_last4: string | null
           client_domain: string | null
           company: string | null
           created_at: string
+          currency: string | null
           full_name: string | null
           id: string
           is_active: boolean
+          monthly_amount_cents: number | null
+          next_billing_date: string | null
           phone: string | null
+          plan_label: string | null
+          safepay_customer_id: string | null
+          safepay_token_id: string | null
           timezone: string | null
           updated_at: string
+          vercel_project_id: string | null
+          vercel_project_name: string | null
         }
         Insert: {
           avatar_url?: string | null
+          billing_start_date?: string | null
+          billing_status?: string | null
+          card_brand?: string | null
+          card_last4?: string | null
           client_domain?: string | null
           company?: string | null
           created_at?: string
+          currency?: string | null
           full_name?: string | null
           id: string
           is_active?: boolean
+          monthly_amount_cents?: number | null
+          next_billing_date?: string | null
           phone?: string | null
+          plan_label?: string | null
+          safepay_customer_id?: string | null
+          safepay_token_id?: string | null
           timezone?: string | null
           updated_at?: string
+          vercel_project_id?: string | null
+          vercel_project_name?: string | null
         }
         Update: {
           avatar_url?: string | null
+          billing_start_date?: string | null
+          billing_status?: string | null
+          card_brand?: string | null
+          card_last4?: string | null
           client_domain?: string | null
           company?: string | null
           created_at?: string
+          currency?: string | null
           full_name?: string | null
           id?: string
           is_active?: boolean
+          monthly_amount_cents?: number | null
+          next_billing_date?: string | null
           phone?: string | null
+          plan_label?: string | null
+          safepay_customer_id?: string | null
+          safepay_token_id?: string | null
           timezone?: string | null
           updated_at?: string
+          vercel_project_id?: string | null
+          vercel_project_name?: string | null
         }
         Relationships: []
       }
