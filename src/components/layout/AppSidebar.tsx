@@ -25,12 +25,12 @@ const groups: { label: string; items: Item[] }[] = [
   {
     label: "Infrastructure",
     items: [
+      { title: "Projects", url: "/projects", icon: FolderGit2 },
+      { title: "Deployments", url: "/deployments", icon: Rocket },
+      { title: "Domains", url: "/domains", icon: Globe },
+      { title: "SSL", url: "/domains", icon: ShieldCheck },
+      { title: "DNS", url: "/domains", icon: Network },
       { title: "Hosting", url: "/dashboard", icon: Server },
-      { title: "Projects", url: "/dashboard", icon: FolderGit2 },
-      { title: "Domains", url: "/dashboard", icon: Globe },
-      { title: "SSL", url: "/dashboard", icon: ShieldCheck },
-      { title: "Deployments", url: "/dashboard", icon: Rocket },
-      { title: "DNS", url: "/dashboard", icon: Network },
     ],
   },
   {
