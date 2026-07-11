@@ -43,7 +43,7 @@ function brandedEmail(title: string, body: string, cta?: { label: string; url: s
 /** Admin-only: send arbitrary branded email (welcome, credentials, etc.). */
 export const sendBrandedEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { to: string; subject: string; title: string; body: string; ctaLabel?: string; ctaUrl?: string }) =>
+  .validator((d: { to: string; subject: string; title: string; body: string; ctaLabel?: string; ctaUrl?: string }) =>
     z
       .object({
         to: z.string().email(),
@@ -66,7 +66,7 @@ export const sendBrandedEmail = createServerFn({ method: "POST" })
 /** Admin-only: send client welcome with generated credentials. */
 export const sendClientWelcome = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { to: string; portalEmail: string; password: string; domain: string; loginUrl: string }) =>
+  .validator((d: { to: string; portalEmail: string; password: string; domain: string; loginUrl: string }) =>
     z
       .object({
         to: z.string().email(),

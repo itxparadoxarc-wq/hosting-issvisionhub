@@ -63,7 +63,7 @@ export const listAllUsers = createServerFn({ method: "GET" })
 
 export const createClientAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { domain: string; password: string; full_name: string; company?: string }) =>
+  .validator((d: { domain: string; password: string; full_name: string; company?: string }) =>
     z
       .object({
         domain: z.string().min(3),
@@ -96,7 +96,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
 
 export const createAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { email: string; password: string; full_name: string }) =>
+  .validator((d: { email: string; password: string; full_name: string }) =>
     z
       .object({
         email: z.string().email(),
@@ -120,7 +120,7 @@ export const createAdminAccount = createServerFn({ method: "POST" })
 
 export const setUserActive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string; is_active: boolean }) =>
+  .validator((d: { user_id: string; is_active: boolean }) =>
     z.object({ user_id: z.string().uuid(), is_active: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -136,7 +136,7 @@ export const setUserActive = createServerFn({ method: "POST" })
 
 export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string; role: "admin" | "client" }) =>
+  .validator((d: { user_id: string; role: "admin" | "client" }) =>
     z.object({ user_id: z.string().uuid(), role: z.enum(["admin", "client"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -150,7 +150,7 @@ export const setUserRole = createServerFn({ method: "POST" })
 
 export const resetUserPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string; password: string }) =>
+  .validator((d: { user_id: string; password: string }) =>
     z.object({ user_id: z.string().uuid(), password: z.string().min(8) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -165,7 +165,7 @@ export const resetUserPassword = createServerFn({ method: "POST" })
 
 export const deleteUserAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string }) => z.object({ user_id: z.string().uuid() }).parse(d))
+  .validator((d: { user_id: string }) => z.object({ user_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
@@ -178,7 +178,7 @@ export const deleteUserAccount = createServerFn({ method: "POST" })
 
 export const broadcastNotification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { title: string; body: string }) =>
+  .validator((d: { title: string; body: string }) =>
     z.object({ title: z.string().min(1).max(160), body: z.string().min(1).max(2000) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -224,7 +224,7 @@ function invoiceNumber() {
 
 export const createInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: {
+  .validator((d: {
     user_id: string;
     amount: number;
     currency?: string;
@@ -278,7 +278,7 @@ export const createInvoice = createServerFn({ method: "POST" })
 
 export const setInvoiceStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { invoice_id: string; status: "pending" | "submitted" | "paid" | "overdue" | "cancelled" }) =>
+  .validator((d: { invoice_id: string; status: "pending" | "submitted" | "paid" | "overdue" | "cancelled" }) =>
     z
       .object({
         invoice_id: z.string().uuid(),
@@ -309,7 +309,7 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
 
 export const deleteInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { invoice_id: string }) =>
+  .validator((d: { invoice_id: string }) =>
     z.object({ invoice_id: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -323,7 +323,7 @@ export const deleteInvoice = createServerFn({ method: "POST" })
 /** Client submits a manual payment claim on their invoice. */
 export const submitInvoicePayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { invoice_id: string; payment_method: string; payment_reference: string; payment_note?: string }) =>
+  .validator((d: { invoice_id: string; payment_method: string; payment_reference: string; payment_note?: string }) =>
     z
       .object({
         invoice_id: z.string().uuid(),
@@ -376,7 +376,7 @@ export const submitInvoicePayment = createServerFn({ method: "POST" })
 
 export const upsertPaymentMethod = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: {
+  .validator((d: {
     id?: string;
     label: string;
     method_type: string;
@@ -429,7 +429,7 @@ export const upsertPaymentMethod = createServerFn({ method: "POST" })
 
 export const deletePaymentMethod = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdmin(context as AuthCtx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
