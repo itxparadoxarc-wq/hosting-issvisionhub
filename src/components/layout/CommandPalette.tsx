@@ -62,6 +62,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <CommandItem onSelect={() => go("/admin/plans")}><Layers className="mr-2 h-4 w-4" />Plans</CommandItem>
               <CommandItem onSelect={() => go("/admin/broadcasts")}><Megaphone className="mr-2 h-4 w-4" />Broadcasts</CommandItem>
               <CommandItem onSelect={() => go("/admin/logs")}><ScrollText className="mr-2 h-4 w-4" />Activity</CommandItem>
+              <CommandItem onSelect={() => go("/admin/payment-methods")}><CreditCard className="mr-2 h-4 w-4" />Payment methods</CommandItem>
             </CommandGroup>
           </>
         )}
