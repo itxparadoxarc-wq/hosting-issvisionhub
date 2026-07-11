@@ -39,20 +39,20 @@ async function assertAdmin(context: unknown) {
 }
 
 /**
- * Ensures the caller either owns a project row with the given Vercel project
- * name, or is an admin. Prevents IDOR against other tenants' Vercel data.
+ * Ensures the caller either owns a profile with vercel_project_name matching
+ * the requested project, or is an admin. Prevents IDOR against other tenants.
  */
 async function assertOwnsProjectName(context: unknown, projectName: string) {
   const ctx = context as AuthCtx;
   if (await isAdmin(ctx)) return;
   const { data } = await ctx.supabase
-    .from("projects")
+    .from("profiles")
     .select("id")
-    .eq("user_id", ctx.userId)
-    .eq("name", projectName)
+    .eq("id", ctx.userId)
+    .eq("vercel_project_name", projectName)
     .limit(1);
   const rows = (data as Array<unknown> | null) ?? [];
-  if (rows.length === 0) throw new Error("Forbidden: project not found for this user");
+  if (rows.length === 0) throw new Error("Forbidden: this Vercel project is not linked to your account");
 }
 
 /** Auth: any signed-in user. Fetches Vercel deployments for a Vercel project name. */
