@@ -1,8 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, Server, FolderGit2, Globe, ShieldCheck, Rocket, BarChart3,
-  Activity, HardDrive, Archive, CreditCard, Receipt, LifeBuoy,
-  Bell, User as UserIcon, Settings, LogOut, ShieldAlert, Users, Layers, ScrollText, Megaphone,
+  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -17,34 +15,11 @@ import { useRole } from "@/hooks/use-role";
 type Item = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
 
 const clientGroups: { label: string; items: Item[] }[] = [
-  { label: "Overview", items: [{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard }] },
   {
-    label: "Infrastructure",
+    label: "Hosting",
     items: [
-      { title: "Projects", url: "/projects", icon: FolderGit2 },
-      { title: "Deployments", url: "/deployments", icon: Rocket },
-      { title: "Domains", url: "/domains", icon: Globe },
-      { title: "SSL", url: "/ssl", icon: ShieldCheck },
-      { title: "Hosting", url: "/hosting", icon: Server },
-    ],
-  },
-  {
-    label: "Insights",
-    items: [
-      { title: "Analytics", url: "/analytics", icon: BarChart3 },
-      { title: "Performance", url: "/performance", icon: Activity },
-      { title: "Bandwidth", url: "/bandwidth", icon: HardDrive },
-      { title: "Backups", url: "/backups", icon: Archive },
-    ],
-  },
-  {
-    label: "Account",
-    items: [
+      { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
       { title: "Billing", url: "/billing", icon: CreditCard },
-      { title: "Invoices", url: "/billing", icon: Receipt },
-      { title: "Notifications", url: "/notifications", icon: Bell },
-      { title: "Support", url: "/support", icon: LifeBuoy },
-      { title: "Profile", url: "/settings", icon: UserIcon },
       { title: "Settings", url: "/settings", icon: Settings },
     ],
   },
@@ -54,13 +29,8 @@ const adminGroup: { label: string; items: Item[] } = {
   label: "Admin",
   items: [
     { title: "Console", url: "/admin", icon: ShieldAlert },
-    { title: "Users", url: "/admin/users", icon: Users },
-    { title: "All projects", url: "/admin/projects", icon: FolderGit2 },
-    { title: "Revenue", url: "/admin/invoices", icon: Receipt },
-    { title: "Plans", url: "/admin/plans", icon: Layers },
-    { title: "Broadcasts", url: "/admin/broadcasts", icon: Megaphone },
-    { title: "Activity", url: "/admin/logs", icon: ScrollText },
-    { title: "Payment methods", url: "/admin/payment-methods", icon: CreditCard },
+    { title: "Clients", url: "/admin/users", icon: Users },
+    { title: "Invoices", url: "/admin/invoices", icon: Receipt },
   ],
 };
 

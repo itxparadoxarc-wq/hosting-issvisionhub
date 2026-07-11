@@ -174,7 +174,7 @@ function StatTile({ icon: Icon, label, value, tone }: { icon: React.ComponentTyp
 function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: () => void }) {
   const setStatus = useServerFn(setInvoiceStatus);
   const del = useServerFn(deleteInvoice);
-  async function change(status: "pending" | "submitted" | "paid" | "overdue" | "cancelled") {
+  async function change(status: "pending" | "paid" | "failed" | "cancelled") {
     try { await setStatus({ data: { invoice_id: invoice.id, status } }); toast.success(`Marked ${status}`); onChanged(); }
     catch (e) { toast.error((e as Error).message); }
   }
@@ -191,7 +191,7 @@ function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: (
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem onClick={() => change("paid")}>Mark as paid</DropdownMenuItem>
         <DropdownMenuItem onClick={() => change("pending")}>Mark as pending</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => change("overdue")}>Mark as overdue</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => change("failed")}>Mark as failed</DropdownMenuItem>
         <DropdownMenuItem onClick={() => change("cancelled")}>Cancel invoice</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={remove} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>
@@ -228,7 +228,6 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
         amount: Number(amount),
         currency,
         description: description || undefined,
-        plan_slug: planSlug || undefined,
         due_date: dueDate || null,
       }});
       toast.success("Invoice created and client notified");
