@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { ShieldCheck, Users, FolderGit2, Receipt, Layers, Megaphone, ScrollText, ArrowRight } from "lucide-react";
+import { ShieldCheck, Users, Receipt, ArrowRight, CircleDollarSign, Activity } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -10,42 +10,23 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 function AdminHome() {
-  const [stats, setStats] = useState<{ users?: number; projects?: number; invoices?: number; plans?: number }>({});
+  const [stats, setStats] = useState<{ clients?: number; invoices?: number; mrrCents?: number }>({});
 
   useEffect(() => {
-    const cached = sessionStorage.getItem("admin_dashboard_stats");
-    if (cached) {
-      const parsed = JSON.parse(cached) as { at: number; stats: typeof stats };
-      if (Date.now() - parsed.at < 60_000) setStats(parsed.stats);
-    }
-
-    const run = async () => {
-      const [u, p, i, pl] = await Promise.all([
+    (async () => {
+      const [u, i, activeMonthly] = await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
-        supabase.from("projects").select("id", { count: "exact", head: true }),
         supabase.from("invoices").select("id", { count: "exact", head: true }),
-        supabase.from("hosting_plans").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("monthly_amount_cents").eq("billing_status", "active"),
       ]);
-      const nextStats = { users: u.count ?? 0, projects: p.count ?? 0, invoices: i.count ?? 0, plans: pl.count ?? 0 };
-      setStats(nextStats);
-      sessionStorage.setItem("admin_dashboard_stats", JSON.stringify({ at: Date.now(), stats: nextStats }));
-    };
-
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(run, { timeout: 1200 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = globalThis.setTimeout(run, 250);
-    return () => globalThis.clearTimeout(id);
+      const mrrCents = (activeMonthly.data ?? []).reduce((s, r) => s + (r.monthly_amount_cents ?? 0), 0);
+      setStats({ clients: u.count ?? 0, invoices: i.count ?? 0, mrrCents });
+    })();
   }, []);
 
   const tiles = [
-    { to: "/admin/users", icon: Users, label: "Users", desc: "Create, disable & manage accounts", count: stats.users },
-    { to: "/admin/projects", icon: FolderGit2, label: "All projects", desc: "Every client's projects at a glance", count: stats.projects },
-    { to: "/admin/invoices", icon: Receipt, label: "Revenue & invoices", desc: "Financial overview across clients", count: stats.invoices },
-    { to: "/admin/plans", icon: Layers, label: "Hosting plans", desc: "Edit tiers, pricing and features", count: stats.plans },
-    { to: "/admin/broadcasts", icon: Megaphone, label: "Broadcasts", desc: "Announcements to all users" },
-    { to: "/admin/logs", icon: ScrollText, label: "Activity logs", desc: "System-wide audit trail" },
+    { to: "/admin/users", icon: Users, label: "Clients", desc: "Create client accounts, link Vercel projects, set monthly billing" },
+    { to: "/admin/invoices", icon: Receipt, label: "Invoices", desc: "Issue and track monthly invoices" },
   ];
 
   return (
@@ -59,12 +40,18 @@ function AdminHome() {
             Admin <span className="text-gradient-brand">console</span>
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Manage users, projects, plans, revenue and platform-wide broadcasts.
+            Manage clients, hosting links, and monthly invoices.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatTile icon={Users} label="Clients" value={stats.clients ?? "—"} />
+        <StatTile icon={CircleDollarSign} label="Active MRR" value={stats.mrrCents !== undefined ? `PKR ${(stats.mrrCents/100).toLocaleString()}` : "—"} />
+        <StatTile icon={Activity} label="Invoices" value={stats.invoices ?? "—"} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         {tiles.map((t) => (
           <Link key={t.to} to={t.to}>
             <Card className="group h-full border-border bg-card p-5 shadow-card transition-colors hover:border-primary/40">
@@ -74,17 +61,24 @@ function AdminHome() {
                 </div>
                 <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
               </div>
-              <div className="mt-4 flex items-baseline gap-2">
-                <h3 className="font-display text-lg font-semibold">{t.label}</h3>
-                {typeof t.count === "number" && (
-                  <span className="text-xs font-mono tabular-nums text-muted-foreground">· {t.count}</span>
-                )}
-              </div>
+              <h3 className="mt-4 font-display text-lg font-semibold">{t.label}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{t.desc}</p>
             </Card>
           </Link>
         ))}
       </div>
     </div>
+  );
+}
+
+function StatTile({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string | number }) {
+  return (
+    <Card className="border-border bg-card p-5 shadow-card">
+      <div className="flex items-center justify-between">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+        <Icon className="h-4 w-4 text-primary" />
+      </div>
+      <div className="mt-2 font-display text-2xl font-semibold">{value}</div>
+    </Card>
   );
 }
