@@ -37,7 +37,7 @@ async function assertAdmin(context: unknown) {
 /** Auth: any signed-in user. Fetches Vercel deployments for a Vercel project name. */
 export const getVercelDeployments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectName: string; limit?: number }) =>
+  .validator((d: { projectName: string; limit?: number }) =>
     z.object({ projectName: z.string().min(1), limit: z.number().int().min(1).max(50).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -64,7 +64,7 @@ export const getVercelDeployments = createServerFn({ method: "GET" })
 /** Auth: signed-in user. Fetches Vercel project metadata (framework, latest deploy, domains). */
 export const getVercelProject = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
+  .validator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {
     const res = await vercelFetch(`/v9/projects/${encodeURIComponent(data.projectName)}`);
     if (!res.ok) {
@@ -77,7 +77,7 @@ export const getVercelProject = createServerFn({ method: "GET" })
 /** Auth: signed-in user. Fetches analytics/bandwidth usage summary for a project. */
 export const getVercelUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string; from?: number; to?: number }) =>
+  .validator((d: { projectId: string; from?: number; to?: number }) =>
     z.object({ projectId: z.string().min(1), from: z.number().optional(), to: z.number().optional() }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -118,7 +118,7 @@ export const listAllVercelProjects = createServerFn({ method: "GET" })
 /** Fetches Vercel domain records for a project. */
 export const getVercelDomains = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
+  .validator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {
     const res = await vercelFetch(`/v9/projects/${encodeURIComponent(data.projectName)}/domains`);
     if (!res.ok) {
