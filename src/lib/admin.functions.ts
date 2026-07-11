@@ -172,7 +172,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     for (const k of ["full_name","company","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
     }
-    const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.user_id);
+    const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
