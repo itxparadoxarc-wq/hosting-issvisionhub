@@ -31,12 +31,11 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Bootstrap the default admin exactly once (idempotent server-side).
-    fetch("/api/public/bootstrap-admin", { method: "POST" }).catch(() => {});
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
+
 
   async function onSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

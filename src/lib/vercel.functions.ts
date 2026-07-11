@@ -5,9 +5,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 type AuthCtx = {
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+    from: (table: string) => any;
   };
   userId: string;
 };
+
 
 const VERCEL_API = "https://api.vercel.com";
 
@@ -27,11 +29,30 @@ function vercelFetch(path: string, init: RequestInit = {}) {
   });
 }
 
+async function isAdmin(context: AuthCtx) {
+  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  return Boolean(data);
+}
+
 async function assertAdmin(context: unknown) {
+  if (!(await isAdmin(context as AuthCtx))) throw new Error("Forbidden: admin only");
+}
+
+/**
+ * Ensures the caller either owns a project row with the given Vercel project
+ * name, or is an admin. Prevents IDOR against other tenants' Vercel data.
+ */
+async function assertOwnsProjectName(context: unknown, projectName: string) {
   const ctx = context as AuthCtx;
-  const { data, error } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
-  if (error) throw new Error(error.message ?? "Role check failed");
-  if (!data) throw new Error("Forbidden: admin only");
+  if (await isAdmin(ctx)) return;
+  const { data } = await ctx.supabase
+    .from("projects")
+    .select("id")
+    .eq("user_id", ctx.userId)
+    .eq("name", projectName)
+    .limit(1);
+  const rows = (data as Array<unknown> | null) ?? [];
+  if (rows.length === 0) throw new Error("Forbidden: project not found for this user");
 }
 
 /** Auth: any signed-in user. Fetches Vercel deployments for a Vercel project name. */
@@ -40,7 +61,8 @@ export const getVercelDeployments = createServerFn({ method: "GET" })
   .validator((d: { projectName: string; limit?: number }) =>
     z.object({ projectName: z.string().min(1), limit: z.number().int().min(1).max(50).optional() }).parse(d),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertOwnsProjectName(context, data.projectName);
     const res = await vercelFetch(`/v6/deployments?app=${encodeURIComponent(data.projectName)}&limit=${data.limit ?? 20}`);
     if (!res.ok) {
       const text = await res.text();
@@ -65,7 +87,8 @@ export const getVercelDeployments = createServerFn({ method: "GET" })
 export const getVercelProject = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertOwnsProjectName(context, data.projectName);
     const res = await vercelFetch(`/v9/projects/${encodeURIComponent(data.projectName)}`);
     if (!res.ok) {
       const text = await res.text();
@@ -74,17 +97,27 @@ export const getVercelProject = createServerFn({ method: "GET" })
     return await res.json();
   });
 
-/** Auth: signed-in user. Fetches analytics/bandwidth usage summary for a project. */
+/**
+ * Auth: signed-in user. Fetches usage for a Vercel projectId. Callers supply
+ * the projectName they own; we resolve the Vercel projectId server-side after
+ * confirming ownership.
+ */
 export const getVercelUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((d: { projectId: string; from?: number; to?: number }) =>
-    z.object({ projectId: z.string().min(1), from: z.number().optional(), to: z.number().optional() }).parse(d),
+  .validator((d: { projectName: string; from?: number; to?: number }) =>
+    z.object({ projectName: z.string().min(1), from: z.number().optional(), to: z.number().optional() }).parse(d),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertOwnsProjectName(context, data.projectName);
+    // Resolve Vercel projectId from name server-side (never trust a client-supplied id).
+    const projRes = await vercelFetch(`/v9/projects/${encodeURIComponent(data.projectName)}`);
+    if (!projRes.ok) return { available: false, error: `Vercel project lookup failed (${projRes.status})` };
+    const proj = (await projRes.json()) as { id?: string };
+    if (!proj.id) return { available: false, error: "Vercel project has no id" };
     const to = data.to ?? Date.now();
     const from = data.from ?? to - 30 * 24 * 60 * 60 * 1000;
     const res = await vercelFetch(
-      `/v1/analytics/usage?projectId=${encodeURIComponent(data.projectId)}&from=${from}&to=${to}`,
+      `/v1/analytics/usage?projectId=${encodeURIComponent(proj.id)}&from=${from}&to=${to}`,
     );
     if (!res.ok) {
       // Analytics endpoint requires Pro plan; return graceful fallback
@@ -115,11 +148,12 @@ export const listAllVercelProjects = createServerFn({ method: "GET" })
     };
   });
 
-/** Fetches Vercel domain records for a project. */
+/** Fetches Vercel domain records for a project (owner or admin only). */
 export const getVercelDomains = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((d: { projectName: string }) => z.object({ projectName: z.string().min(1) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertOwnsProjectName(context, data.projectName);
     const res = await vercelFetch(`/v9/projects/${encodeURIComponent(data.projectName)}/domains`);
     if (!res.ok) {
       const text = await res.text();
