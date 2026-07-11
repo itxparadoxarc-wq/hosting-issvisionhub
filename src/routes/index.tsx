@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
           "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure.",
       },
       { property: "og:title", content: "ISS VisionHub — Managed Hosting Portal" },
-      { property: "og:description", content: "Turning Vision into Success. Premium managed hosting for modern brands." },
+      { property: "og:description", content: "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure." },
     ],
   }),
   component: LandingPage,

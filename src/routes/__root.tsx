@@ -81,21 +81,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Enterprise managed hosting portal by ISS VisionHub. Deploy, scale, and monitor your projects with a premium client experience.",
+          "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure.",
       },
       { name: "author", content: "ISS VisionHub" },
       { property: "og:title", content: "ISS VisionHub — Managed Hosting Portal" },
       {
         property: "og:description",
-        content: "Turning Vision into Success. Premium managed hosting for modern brands.",
+        content: "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#050B1F" },
+      { name: "twitter:title", content: "ISS VisionHub — Managed Hosting Portal" },
+      { name: "twitter:description", content: "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/c2e6497a-5b35-4f5b-b0e2-bc3c4fc4fd61" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/c2e6497a-5b35-4f5b-b0e2-bc3c4fc4fd61" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
