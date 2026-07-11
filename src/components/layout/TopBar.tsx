@@ -1,0 +1,57 @@
+import { type ReactNode, useEffect, useState } from "react";
+import { Bell, Search, Command as CommandIcon } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+
+export function TopBar({ children, onOpenCommand }: { children?: ReactNode; onOpenCommand: () => void }) {
+  const [email, setEmail] = useState<string>("");
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
+  }, []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        onOpenCommand();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onOpenCommand]);
+
+  const initials = (email || "?").slice(0, 2).toUpperCase();
+
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/70 px-4 backdrop-blur-xl">
+      {children}
+      <button
+        onClick={onOpenCommand}
+        className="group flex h-9 flex-1 max-w-md items-center gap-2.5 rounded-lg border border-border bg-card/60 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card"
+      >
+        <Search className="h-4 w-4" />
+        <span className="flex-1 text-left">Search projects, domains, deployments…</span>
+        <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-medium">
+          <CommandIcon className="h-3 w-3" /> K
+        </kbd>
+      </button>
+      <div className="ml-auto flex items-center gap-2">
+        <button className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/60 transition-colors hover:border-primary/40">
+          <Bell className="h-4 w-4" />
+          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-gradient-brand" />
+        </button>
+        <div className="hidden md:flex items-center gap-2 rounded-lg border border-border bg-card/60 px-2 py-1">
+          <Avatar className="h-7 w-7">
+            <AvatarFallback className="bg-gradient-brand text-[oklch(0.14_0.03_250)] text-xs font-semibold">{initials}</AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col leading-tight">
+            <span className="text-xs font-medium">{email || "Signed in"}</span>
+            <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase tracking-wider border-primary/30 text-primary">Client</Badge>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
