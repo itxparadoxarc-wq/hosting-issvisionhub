@@ -5,17 +5,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 type AuthCtx = {
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-    from: (table: string) => {
-      select: (cols: string) => {
-        eq: (col: string, val: unknown) => {
-          maybeSingle: () => PromiseLike<{ data: unknown; error: unknown }>;
-          limit: (n: number) => PromiseLike<{ data: unknown; error: unknown }>;
-        };
-      };
-    };
+    from: (table: string) => any;
   };
   userId: string;
 };
+
 
 const VERCEL_API = "https://api.vercel.com";
 
