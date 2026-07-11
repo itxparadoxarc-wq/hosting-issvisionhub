@@ -54,7 +54,7 @@ function LogsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{r.action}</div>
                   <div className="text-xs text-muted-foreground">
-                    {r.resource_type ?? "system"} · {new Date(r.created_at).toLocaleString()}
+                    {r.entity ?? "system"}{r.entity_id ? ` · ${r.entity_id.slice(0, 8)}` : ""} · {new Date(r.created_at).toLocaleString()}
                   </div>
                 </div>
               </li>

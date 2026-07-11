@@ -13,19 +13,23 @@ export const Route = createFileRoute("/_authenticated/admin/invoices")({
   component: AdminInvoicesPage,
 });
 
-type Invoice = Tables<"invoices"> & { profiles?: { full_name: string | null; client_domain: string | null } | null };
+type Invoice = Tables<"invoices">;
+type Profile = Pick<Tables<"profiles">, "id" | "full_name" | "client_domain">;
 
 function AdminInvoicesPage() {
   const [rows, setRows] = useState<Invoice[] | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("*, profiles(full_name, client_domain)")
-        .order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("invoices").select("*").order("created_at", { ascending: false });
       if (error) return toast.error(error.message);
-      setRows((data as Invoice[]) ?? []);
+      setRows(data ?? []);
+      const ids = Array.from(new Set((data ?? []).map((r) => r.user_id).filter(Boolean)));
+      if (ids.length) {
+        const { data: ps } = await supabase.from("profiles").select("id,full_name,client_domain").in("id", ids);
+        setProfiles(Object.fromEntries((ps ?? []).map((p) => [p.id, p])));
+      }
     })();
   }, []);
 
@@ -75,24 +79,27 @@ function AdminInvoicesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-background/40">
-                    <td className="p-3 font-mono text-xs">{r.invoice_number ?? r.id.slice(0, 8)}</td>
-                    <td className="p-3">
-                      <div className="text-sm">{r.profiles?.full_name ?? "—"}</div>
-                      <div className="text-xs font-mono text-muted-foreground">{r.profiles?.client_domain ?? ""}</div>
-                    </td>
-                    <td className="p-3 font-mono">${Number(r.amount ?? 0).toFixed(2)}</td>
-                    <td className="p-3">
-                      <Badge className={
-                        r.status === "paid" ? "bg-success/15 text-success border-success/30" :
-                        r.status === "pending" ? "bg-warning/15 text-warning border-warning/30" :
-                        "border-destructive/40 text-destructive"
-                      }>{r.status}</Badge>
-                    </td>
-                    <td className="p-3 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</td>
-                  </tr>
-                ))}
+                {rows.map((r) => {
+                  const p = profiles[r.user_id];
+                  return (
+                    <tr key={r.id} className="hover:bg-background/40">
+                      <td className="p-3 font-mono text-xs">{r.invoice_number ?? r.id.slice(0, 8)}</td>
+                      <td className="p-3">
+                        <div className="text-sm">{p?.full_name ?? "—"}</div>
+                        <div className="text-xs font-mono text-muted-foreground">{p?.client_domain ?? ""}</div>
+                      </td>
+                      <td className="p-3 font-mono">${Number(r.amount ?? 0).toFixed(2)}</td>
+                      <td className="p-3">
+                        <Badge className={
+                          r.status === "paid" ? "bg-success/15 text-success border-success/30" :
+                          r.status === "pending" ? "bg-warning/15 text-warning border-warning/30" :
+                          "border-destructive/40 text-destructive"
+                        }>{r.status}</Badge>
+                      </td>
+                      <td className="p-3 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

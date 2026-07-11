@@ -15,19 +15,23 @@ export const Route = createFileRoute("/_authenticated/admin/projects")({
   component: AdminProjectsPage,
 });
 
-type Project = Tables<"projects"> & { profiles?: { full_name: string | null; client_domain: string | null } | null };
+type Project = Tables<"projects">;
+type Profile = Pick<Tables<"profiles">, "id" | "full_name" | "client_domain">;
 
 function AdminProjectsPage() {
   const [rows, setRows] = useState<Project[] | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [q, setQ] = useState("");
 
   async function load() {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*, profiles(full_name, client_domain)")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
     if (error) return toast.error(error.message);
-    setRows((data as Project[]) ?? []);
+    setRows(data ?? []);
+    const ids = Array.from(new Set((data ?? []).map((r) => r.user_id).filter(Boolean)));
+    if (ids.length) {
+      const { data: ps } = await supabase.from("profiles").select("id,full_name,client_domain").in("id", ids);
+      setProfiles(Object.fromEntries((ps ?? []).map((p) => [p.id, p])));
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -39,12 +43,15 @@ function AdminProjectsPage() {
     load();
   }
 
-  const filtered = rows?.filter((p) =>
-    !q ||
-    p.name.toLowerCase().includes(q.toLowerCase()) ||
-    (p.framework ?? "").toLowerCase().includes(q.toLowerCase()) ||
-    (p.profiles?.client_domain ?? "").toLowerCase().includes(q.toLowerCase()),
-  );
+  const filtered = rows?.filter((p) => {
+    const prof = profiles[p.user_id];
+    return (
+      !q ||
+      p.name.toLowerCase().includes(q.toLowerCase()) ||
+      (p.framework ?? "").toLowerCase().includes(q.toLowerCase()) ||
+      (prof?.client_domain ?? "").toLowerCase().includes(q.toLowerCase())
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -87,30 +94,33 @@ function AdminProjectsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filtered!.map((p) => (
-                  <tr key={p.id} className="hover:bg-background/40">
-                    <td className="p-3 font-medium">{p.name}</td>
-                    <td className="p-3 text-xs text-muted-foreground">
-                      {p.profiles?.full_name ?? "—"}
-                      <div className="font-mono">{p.profiles?.client_domain ?? ""}</div>
-                    </td>
-                    <td className="p-3 text-xs">{p.framework ?? "—"}</td>
-                    <td className="p-3">
-                      <Badge className={
-                        p.status === "active" ? "bg-success/15 text-success border-success/30" :
-                        p.status === "suspended" ? "border-destructive/40 text-destructive" :
-                        "bg-warning/15 text-warning border-warning/30"
-                      }>{p.status}</Badge>
-                    </td>
-                    <td className="p-3 text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</td>
-                    <td className="p-3 text-right">
-                      <Button variant="outline" size="sm" onClick={() => toggleStatus(p)}>
-                        <Power className="mr-2 h-3.5 w-3.5" />
-                        {p.status === "suspended" ? "Resume" : "Suspend"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {filtered!.map((p) => {
+                  const prof = profiles[p.user_id];
+                  return (
+                    <tr key={p.id} className="hover:bg-background/40">
+                      <td className="p-3 font-medium">{p.name}</td>
+                      <td className="p-3 text-xs text-muted-foreground">
+                        {prof?.full_name ?? "—"}
+                        <div className="font-mono">{prof?.client_domain ?? ""}</div>
+                      </td>
+                      <td className="p-3 text-xs">{p.framework ?? "—"}</td>
+                      <td className="p-3">
+                        <Badge className={
+                          p.status === "active" ? "bg-success/15 text-success border-success/30" :
+                          p.status === "suspended" ? "border-destructive/40 text-destructive" :
+                          "bg-warning/15 text-warning border-warning/30"
+                        }>{p.status}</Badge>
+                      </td>
+                      <td className="p-3 text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</td>
+                      <td className="p-3 text-right">
+                        <Button variant="outline" size="sm" onClick={() => toggleStatus(p)}>
+                          <Power className="mr-2 h-3.5 w-3.5" />
+                          {p.status === "suspended" ? "Resume" : "Suspend"}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

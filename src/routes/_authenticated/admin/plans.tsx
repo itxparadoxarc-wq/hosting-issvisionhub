@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Layers, Plus, Pencil, Trash2 } from "lucide-react";
@@ -25,7 +26,7 @@ function PlansPage() {
   const [openNew, setOpenNew] = useState(false);
 
   async function load() {
-    const { data, error } = await supabase.from("hosting_plans").select("*").order("price_monthly", { ascending: true });
+    const { data, error } = await supabase.from("hosting_plans").select("*").order("sort_order", { ascending: true });
     if (error) return toast.error(error.message);
     setRows(data ?? []);
   }
@@ -75,10 +76,10 @@ function PlansPage() {
               </div>
               <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{p.description ?? ""}</p>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <Stat label="Projects" value={p.max_projects ?? "∞"} />
-                <Stat label="Bandwidth" value={`${p.bandwidth_gb ?? "∞"} GB`} />
-                <Stat label="Storage" value={`${p.storage_gb ?? "∞"} GB`} />
-                <Stat label="Domains" value={p.max_domains ?? "∞"} />
+                <Stat label="CPU" value={`${p.cpu_cores} cores`} />
+                <Stat label="RAM" value={`${p.ram_mb} MB`} />
+                <Stat label="Bandwidth" value={`${p.bandwidth_gb} GB`} />
+                <Stat label="Storage" value={`${p.storage_gb} GB`} />
               </div>
               <div className="mt-4 flex gap-2">
                 <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(p)}>
@@ -115,30 +116,33 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 
 function PlanDialog({ initial, onClose, onSaved }: { initial?: Plan; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [slug, setSlug] = useState(initial?.slug ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [price, setPrice] = useState(String(initial?.price_monthly ?? 0));
-  const [projects, setProjects] = useState(String(initial?.max_projects ?? 1));
+  const [cpu, setCpu] = useState(String(initial?.cpu_cores ?? 1));
+  const [ram, setRam] = useState(String(initial?.ram_mb ?? 1024));
   const [bandwidth, setBandwidth] = useState(String(initial?.bandwidth_gb ?? 100));
   const [storage, setStorage] = useState(String(initial?.storage_gb ?? 10));
-  const [domains, setDomains] = useState(String(initial?.max_domains ?? 1));
+  const [order, setOrder] = useState(String(initial?.sort_order ?? 0));
   const [active, setActive] = useState(initial?.is_active ?? true);
   const [saving, setSaving] = useState(false);
 
   async function save() {
+    if (!name || !slug) return toast.error("Name and slug are required");
     setSaving(true);
     const payload = {
-      name, description,
+      name, slug, description: description ?? "",
       price_monthly: Number(price),
-      max_projects: Number(projects),
+      cpu_cores: Number(cpu),
+      ram_mb: Number(ram),
       bandwidth_gb: Number(bandwidth),
       storage_gb: Number(storage),
-      max_domains: Number(domains),
+      sort_order: Number(order),
       is_active: active,
     };
-    const q = initial
-      ? supabase.from("hosting_plans").update(payload).eq("id", initial.id)
-      : supabase.from("hosting_plans").insert(payload);
-    const { error } = await q;
+    const { error } = initial
+      ? await supabase.from("hosting_plans").update(payload).eq("id", initial.id)
+      : await supabase.from("hosting_plans").insert(payload);
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success(initial ? "Plan updated" : "Plan created");
@@ -150,16 +154,18 @@ function PlanDialog({ initial, onClose, onSaved }: { initial?: Plan; onClose: ()
       <DialogContent className="sm:max-w-lg">
         <DialogHeader><DialogTitle>{initial ? "Edit plan" : "New plan"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <Fld label="Name" value={name} onChange={setName} />
-          <Fld label="Price / mo (USD)" value={price} onChange={setPrice} type="number" />
+          <F label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></F>
+          <F label="Slug"><Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="starter" /></F>
           <div className="col-span-2">
             <Label className="text-xs">Description</Label>
-            <Input className="mt-1" value={description ?? ""} onChange={(e) => setDescription(e.target.value)} />
+            <Textarea className="mt-1" value={description ?? ""} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          <Fld label="Max projects" value={projects} onChange={setProjects} type="number" />
-          <Fld label="Max domains" value={domains} onChange={setDomains} type="number" />
-          <Fld label="Bandwidth (GB)" value={bandwidth} onChange={setBandwidth} type="number" />
-          <Fld label="Storage (GB)" value={storage} onChange={setStorage} type="number" />
+          <F label="Price / mo (USD)"><Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} /></F>
+          <F label="Sort order"><Input type="number" value={order} onChange={(e) => setOrder(e.target.value)} /></F>
+          <F label="CPU cores"><Input type="number" value={cpu} onChange={(e) => setCpu(e.target.value)} /></F>
+          <F label="RAM (MB)"><Input type="number" value={ram} onChange={(e) => setRam(e.target.value)} /></F>
+          <F label="Bandwidth (GB)"><Input type="number" value={bandwidth} onChange={(e) => setBandwidth(e.target.value)} /></F>
+          <F label="Storage (GB)"><Input type="number" value={storage} onChange={(e) => setStorage(e.target.value)} /></F>
           <div className="col-span-2 flex items-center justify-between rounded-lg border border-border p-3">
             <div>
               <div className="text-sm font-medium">Active</div>
@@ -179,11 +185,11 @@ function PlanDialog({ initial, onClose, onSaved }: { initial?: Plan; onClose: ()
   );
 }
 
-function Fld({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void } & React.InputHTMLAttributes<HTMLInputElement>) {
+function F({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
       <Label className="text-xs">{label}</Label>
-      <Input className="mt-1" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <div className="mt-1">{children}</div>
     </div>
   );
 }
