@@ -100,7 +100,7 @@ export function AppSidebar() {
               <SidebarMenu>
                 {g.items.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
+                    <SidebarMenuButton asChild isActive={isActive(item.url)}>
                       <Link to={item.url} className="group relative flex items-center gap-2.5">
                         <item.icon className="h-4 w-4 shrink-0" />
                         <span>{item.title}</span>

@@ -21,11 +21,10 @@ function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-surface p-6 sm:p-8 shadow-elevated">
-        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: "var(--gradient-glow)" }} />
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-surface p-6 sm:p-8 shadow-card">
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground backdrop-blur">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
               </span>
@@ -40,7 +39,7 @@ function DashboardPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="border-border bg-card/60"><FileText className="mr-2 h-4 w-4" />View invoice</Button>
-            <Button className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
+            <Button className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
               <Rocket className="mr-2 h-4 w-4" /> New deployment
             </Button>
           </div>
@@ -96,7 +95,7 @@ function DashboardPage() {
                 { icon: Server, label: "Upgrade" },
                 { icon: LifeBuoy, label: "Get help" },
               ].map((a) => (
-                <button key={a.label} className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-background/40 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40">
+                <button key={a.label} className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-background/40 p-3 text-left transition-colors hover:border-primary/40">
                   <a.icon className="h-4 w-4 text-primary" />
                   <span className="text-sm font-medium">{a.label}</span>
                 </button>
