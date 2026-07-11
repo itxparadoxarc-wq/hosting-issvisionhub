@@ -106,12 +106,11 @@ export const listAllVercelProjects = createServerFn({ method: "GET" })
     const json = (await res.json()) as { projects: Array<Record<string, unknown>> };
     return {
       projects: (json.projects ?? []).map((p) => ({
-        id: p.id as string,
-        name: p.name as string,
-        framework: p.framework as string | null,
-        createdAt: p.createdAt as number,
-        updatedAt: p.updatedAt as number,
-        targets: p.targets as Record<string, unknown> | null,
+        id: (p.id as string) ?? "",
+        name: (p.name as string) ?? "",
+        framework: (p.framework as string | null) ?? null,
+        createdAt: (p.createdAt as number) ?? 0,
+        updatedAt: (p.updatedAt as number) ?? 0,
       })),
     };
   });
