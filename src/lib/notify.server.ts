@@ -28,26 +28,33 @@ function detailBlock(rows: Array<[string, string]>) {
     .join("")}</div>`;
 }
 
-export async function sendResend(to: string | string[], subject: string, html: string): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) { console.warn("[notify] RESEND_API_KEY missing — skipping email"); return; }
+export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string }> {
+  const key = process.env.RESEND_API_KEY_CURRENT || process.env.RESEND_API_KEY_OVERRIDE || process.env.RESEND_API_KEY;
+  if (!key) throw new Error("Resend API key is not configured");
   const recipients = Array.isArray(to) ? to : [to];
   const clean = recipients.filter((e): e is string => typeof e === "string" && e.includes("@"));
-  if (!clean.length) return;
+  if (!clean.length) throw new Error("No valid email recipient was found");
+  const from = process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>";
   try {
+    console.info(`[notify] sending email to ${clean.length} recipient(s): ${subject}`);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Billing <security@issvisionhub.online>",
+        from,
         to: clean,
         subject,
         html,
       }),
     });
-    if (!res.ok) console.error("[notify] Resend", res.status, (await res.text()).slice(0, 300));
+    const body = await res.text();
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
+    const parsed = body ? JSON.parse(body) as { id?: string } : {};
+    console.info(`[notify] email accepted by Resend${parsed.id ? ` (${parsed.id})` : ""}`);
+    return { sent: clean.length, id: parsed.id };
   } catch (e) {
     console.error("[notify] Resend threw", (e as Error).message);
+    throw e;
   }
 }
 
