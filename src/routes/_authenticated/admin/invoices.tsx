@@ -267,7 +267,7 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
             <select className="w-full mt-1 h-10 rounded-md border border-border bg-background px-3 text-sm"
                     value={planSlug} onChange={(e) => setPlanSlug(e.target.value)}>
               <option value="">Custom (no plan)</option>
-              {plans.map((p) => <option key={p.id} value={p.slug}>{p.name} — ${p.price_monthly}/mo</option>)}
+              {plans.map((p) => <option key={p.id} value={p.slug}>{p.name} — {p.currency ?? "PKR"} {Number(p.price_monthly).toLocaleString()}{Number(p.price_monthly) > 0 ? "/mo" : ""}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-3 gap-3">
