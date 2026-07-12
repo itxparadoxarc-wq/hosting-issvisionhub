@@ -14,13 +14,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
+  Users, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2, Package,
 } from "lucide-react";
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
   deleteUserAccount, verifyVercelProject, updateClientBilling,
 } from "@/lib/admin.functions";
+import { HOSTING_PLANS } from "@/lib/plans";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   head: () => ({ meta: [{ title: "Users — Admin — ISS VisionHub" }] }),
