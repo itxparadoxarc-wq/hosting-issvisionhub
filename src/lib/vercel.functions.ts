@@ -1,64 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-type AuthCtx = {
-  supabase: {
-    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-    from: (table: string) => any;
-  };
-  userId: string;
-};
-
-
-const VERCEL_API = "https://api.vercel.com";
-
-async function vercelFetch(path: string, init: RequestInit = {}) {
-  const token = process.env.VERCEL_API_TOKEN;
-  if (!token) {
-    return new Response(JSON.stringify({ error: "Hosting telemetry is not connected yet." }), {
-      status: 503,
-      headers: { "content-type": "application/json" },
-    });
-  }
-  const team = process.env.VERCEL_TEAM_ID;
-  const url = new URL(path.startsWith("http") ? path : `${VERCEL_API}${path}`);
-  if (team && !url.searchParams.has("teamId")) url.searchParams.set("teamId", team);
-  return fetch(url.toString(), {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
-}
-
-async function isAdmin(context: AuthCtx) {
-  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  return Boolean(data);
-}
-
-async function assertAdmin(context: unknown) {
-  if (!(await isAdmin(context as AuthCtx))) throw new Error("Forbidden: admin only");
-}
-
-/**
- * Ensures the caller either owns a profile with vercel_project_name matching
- * the requested project, or is an admin. Prevents IDOR against other tenants.
- */
-async function assertOwnsProjectName(context: unknown, projectName: string) {
-  const ctx = context as AuthCtx;
-  if (await isAdmin(ctx)) return;
-  const { data } = await ctx.supabase
-    .from("profiles")
-    .select("id")
-    .eq("id", ctx.userId)
-    .eq("vercel_project_name", projectName)
-    .limit(1);
-  const rows = (data as Array<unknown> | null) ?? [];
-  if (rows.length === 0) throw new Error("Forbidden: this Vercel project is not linked to your account");
-}
+import { assertAdmin, assertOwnsProjectName, vercelFetch, type VercelAuthCtx } from "./vercel.server";
 
 /** Auth: any signed-in user. Fetches Vercel deployments for a Vercel project name. */
 export const getVercelDeployments = createServerFn({ method: "GET" })
@@ -135,7 +78,7 @@ export const getVercelUsage = createServerFn({ method: "GET" })
 export const listAllVercelProjects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as AuthCtx);
+    await assertAdmin(context as VercelAuthCtx);
     const res = await vercelFetch(`/v9/projects?limit=100`);
     if (!res.ok) {
       const text = await res.text();
