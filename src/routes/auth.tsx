@@ -80,6 +80,15 @@ function AuthPage() {
       .catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("is_active")
+      .eq("id", (await supabase.auth.getSession()).data.session?.user.id)
+      .maybeSingle();
+    if (!profile?.is_active) {
+      await supabase.auth.signOut({ scope: "local" });
+      return toast.error("This account is not active. Contact ISS VisionHub support.");
+    }
     toast.success("Welcome back");
     navigate({ to: await resolveLandingRoute(), replace: true });
   }
@@ -135,9 +144,11 @@ function AuthPage() {
     if (!z.string().email().safeParse(email).success) return toast.error("Enter a valid email");
     setLoading(true);
     try {
-      const { requestPasswordReset } = await import("@/lib/password-reset.functions");
-      await requestPasswordReset({ data: { email, origin: window.location.origin } });
-      toast.success("If that email exists, a branded reset link is on its way.");
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      toast.success("If that email exists, a reset link is on its way.");
       setTab("signin");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Password reset failed.");

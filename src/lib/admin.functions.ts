@@ -10,23 +10,22 @@ import { assertVercelProjectExists, emailFromDomain, invoiceNumber, requireAdmin
 export const listAllUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [profilesRes, rolesRes, authRes] = await Promise.all([
-      supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false }),
-      supabaseAdmin.from("user_roles").select("*"),
-      supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 }),
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const [profilesRes, rolesRes] = await Promise.all([
+      ctx.supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      ctx.supabase.from("user_roles").select("*"),
     ]);
+    if (profilesRes.error) throw new Error(profilesRes.error.message);
+    if (rolesRes.error) throw new Error(rolesRes.error.message);
     const profiles = profilesRes.data ?? [];
     const roles = rolesRes.data ?? [];
-    const authUsers = authRes.data?.users ?? [];
     return {
       users: profiles.map((p) => {
-        const a = authUsers.find((u) => u.id === p.id);
         const role = roles.find((r) => r.user_id === p.id)?.role ?? "client";
         return {
           id: p.id,
-          email: a?.email ?? null,
+          email: (p as { email?: string | null }).email ?? null,
           full_name: p.full_name,
           company: p.company,
           client_domain: p.client_domain,
@@ -44,7 +43,7 @@ export const listAllUsers = createServerFn({ method: "GET" })
           whatsapp: (p as { whatsapp?: string | null }).whatsapp ?? null,
           role,
           created_at: p.created_at,
-          last_sign_in_at: a?.last_sign_in_at ?? null,
+          last_sign_in_at: null,
         };
       }),
     };
@@ -54,7 +53,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: {
     domain: string;
-    password: string;
+    password?: string;
     full_name: string;
     company?: string;
     phone?: string;
@@ -67,7 +66,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   }) =>
     z.object({
       domain: z.string().min(3),
-      password: z.string().min(8),
+      password: z.string().min(8).optional(),
       full_name: z.string().min(1),
       company: z.string().optional(),
       phone: z.string().optional(),
@@ -80,8 +79,8 @@ export const createClientAccount = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
     const domain = sanitizeDomain(data.domain);
     const suffix = process.env.CLIENT_EMAIL_DOMAIN || "clients.issvisionhub.online";
     const email = emailFromDomain(domain, suffix);
@@ -94,43 +93,69 @@ export const createClientAccount = createServerFn({ method: "POST" })
       canonicalVercelName = proj.name;
     }
 
-    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client", admin_provisioned: true },
-    });
+    const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint32Array(12);
+    crypto.getRandomValues(bytes);
+    let code = "";
+    for (let i = 0; i < 12; i++) {
+      code += alpha[bytes[i] % alpha.length];
+      if (i === 3 || i === 7) code += "-";
+    }
+
+    const { data: row, error } = await ctx.supabase
+      .from("access_codes")
+      .insert({
+        code,
+        role: "client",
+        notes: `Prepared client activation for ${domain}`,
+        created_by: ctx.userId,
+        email,
+        full_name: data.full_name,
+        company: data.company ?? null,
+        phone: data.phone ?? null,
+        whatsapp: data.whatsapp ?? null,
+        client_domain: domain,
+        vercel_project_name: canonicalVercelName,
+        plan_label: data.plan_label ?? null,
+        monthly_amount_cents: data.monthly_amount_cents ?? null,
+        currency: data.currency ?? "PKR",
+        billing_start_date: data.billing_start_date ?? null,
+      })
+      .select("id, code, role, expires_at")
+      .single();
     if (error) throw new Error(error.message);
-    await supabaseAdmin.from("profiles").update({
-      phone: data.phone ?? null,
-      whatsapp: data.whatsapp ?? null,
-      vercel_project_name: canonicalVercelName,
-      plan_label: data.plan_label ?? null,
-      monthly_amount_cents: data.monthly_amount_cents ?? null,
-      currency: data.currency ?? "PKR",
-      billing_start_date: data.billing_start_date ?? null,
-      next_billing_date: data.billing_start_date ?? null,
-    } as never).eq("id", created.user!.id);
-    return { id: created.user!.id, email, domain };
+    return { id: row.id, email, domain, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
 export const createAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: { email: string; password: string; full_name: string }) =>
-    z.object({ email: z.string().email(), password: z.string().min(8), full_name: z.string().min(1) }).parse(d),
+  .validator((d: { email: string; password?: string; full_name: string }) =>
+    z.object({ email: z.string().email(), password: z.string().min(8).optional(), full_name: z.string().min(1) }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      email: data.email, password: data.password, email_confirm: true,
-      user_metadata: { full_name: data.full_name, role: "admin", admin_provisioned: true },
-    });
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint32Array(12);
+    let code = "";
+    for (let i = 0; i < 12; i++) {
+      code += alpha[bytes[i] % alpha.length];
+      if (i === 3 || i === 7) code += "-";
+    }
+    const { data: row, error } = await ctx.supabase
+      .from("access_codes")
+      .insert({
+        code,
+        role: "admin",
+        notes: `Prepared admin activation for ${data.email}`,
+        created_by: ctx.userId,
+        email: data.email,
+        full_name: data.full_name,
+      })
+      .select("id, code, role, expires_at")
+      .single();
     if (error) throw new Error(error.message);
-    // Elevate role (trigger installs 'client' by default).
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", created.user!.id);
-    await supabaseAdmin.from("user_roles").insert({ user_id: created.user!.id, role: "admin" });
-    return { id: created.user!.id, email: data.email };
+    return { id: row.id, email: data.email, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
 export const updateClientBilling = createServerFn({ method: "POST" })
@@ -165,8 +190,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
     const patch: Record<string, unknown> = {};
     for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
@@ -175,8 +200,10 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     if (typeof patch.vercel_project_name === "string" && patch.vercel_project_name.trim()) {
       const proj = await assertVercelProjectExists((patch.vercel_project_name as string).trim());
       patch.vercel_project_name = proj.name;
+    } else if (patch.vercel_project_name === "") {
+      patch.vercel_project_name = null;
     }
-    const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);
+    const { error } = await ctx.supabase.from("profiles").update(patch as never).eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -199,12 +226,10 @@ export const setUserActive = createServerFn({ method: "POST" })
     z.object({ user_id: z.string().uuid(), is_active: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("profiles").update({ is_active: data.is_active }).eq("id", data.user_id);
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, {
-      ban_duration: data.is_active ? "none" : "876000h",
-    });
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    if (data.user_id === ctx.userId && !data.is_active) throw new Error("You cannot disable your own admin account.");
+    const { error } = await ctx.supabase.from("profiles").update({ is_active: data.is_active }).eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -215,10 +240,11 @@ export const setUserRole = createServerFn({ method: "POST" })
     z.object({ user_id: z.string().uuid(), role: z.enum(["admin", "client"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id);
-    const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: data.user_id, role: data.role });
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    if (data.user_id === ctx.userId && data.role !== "admin") throw new Error("You cannot remove your own admin role.");
+    await ctx.supabase.from("user_roles").delete().eq("user_id", data.user_id);
+    const { error } = await ctx.supabase.from("user_roles").insert({ user_id: data.user_id, role: data.role });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -230,10 +256,8 @@ export const resetUserPassword = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, { password: data.password });
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    void data;
+    throw new Error("Direct password resets are disabled in Vercel-safe mode. Ask the user to use the password reset link on the sign-in page.");
   });
 
 export const deleteUserAccount = createServerFn({ method: "POST" })
@@ -243,8 +267,8 @@ export const deleteUserAccount = createServerFn({ method: "POST" })
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
     if (data.user_id === ctx.userId) throw new Error("You cannot delete your own admin account here.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.user_id);
+    await ctx.supabase.from("user_roles").delete().eq("user_id", data.user_id);
+    const { error } = await ctx.supabase.from("profiles").delete().eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -253,8 +277,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const ctx = context as AuthCtx;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(ctx.userId);
+    const { error } = await ctx.supabase.from("profiles").update({ is_active: false }).eq("id", ctx.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -276,9 +299,9 @@ export const createInvoice = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const { data: row, error } = await ctx.supabase
       .from("invoices")
       .insert({
         user_id: data.user_id,
@@ -299,9 +322,9 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
     z.object({ invoice_id: z.string().uuid(), status: z.enum(["pending", "paid", "failed", "cancelled"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("invoices").update({ status: data.status }).eq("id", data.invoice_id);
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const { error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -310,9 +333,9 @@ export const deleteInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { invoice_id: string }) => z.object({ invoice_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context as AuthCtx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("invoices").delete().eq("id", data.invoice_id);
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const { error } = await ctx.supabase.from("invoices").delete().eq("id", data.invoice_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -1,5 +1,8 @@
 export type AuthCtx = {
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }> };
+  supabase: {
+    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+    from: (table: string) => any;
+  };
   userId: string;
 };
 
