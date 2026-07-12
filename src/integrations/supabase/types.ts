@@ -720,10 +720,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      activate_account_with_code: {
-        Args: { _code: string; _full_name?: string }
-        Returns: Json
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
