@@ -75,11 +75,22 @@ function AuthPage() {
     const parsed = signInSchema.safeParse({ email: fd.get("email"), password: fd.get("password") });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
-    const { error } = await supabase.auth
+    const { data: signInData, error } = await supabase.auth
       .signInWithPassword(parsed.data)
       .catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
+    const userId = signInData?.user?.id ?? (await supabase.auth.getSession()).data.session?.user.id;
+    if (!userId) return toast.error("Sign in failed. Please try again.");
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("is_active")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!profile?.is_active) {
+      await supabase.auth.signOut({ scope: "local" });
+      return toast.error("This account is not active. Contact ISS VisionHub support.");
+    }
     toast.success("Welcome back");
     navigate({ to: await resolveLandingRoute(), replace: true });
   }
@@ -95,6 +106,7 @@ function AuthPage() {
     });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
+    const code = parsed.data.code.trim().toUpperCase();
     const { error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
@@ -102,12 +114,12 @@ function AuthPage() {
         emailRedirectTo: `${window.location.origin}/dashboard`,
         data: {
           full_name: parsed.data.full_name,
-          access_code: parsed.data.code.trim().toUpperCase(),
+          access_code: code,
         },
       },
     }).catch((err) => ({ data: null, error: err }));
-    setLoading(false);
     if (error) {
+      setLoading(false);
       const message = authErrorMessage(error, "Account activation failed.");
       const msg = message.toLowerCase();
       if (msg.includes("access code") || msg.includes("required")) {
@@ -120,10 +132,73 @@ function AuthPage() {
       email: parsed.data.email, password: parsed.data.password,
     });
     if (signInErr) {
+      setLoading(false);
       toast.success("Account created — check your email to confirm, then sign in.");
       setTab("signin");
       return;
     }
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user;
+    if (!user) {
+      setLoading(false);
+      toast.error("Account created, but activation could not start. Please sign in and try again.");
+      setTab("signin");
+      return;
+    }
+    const { data: accessCode, error: codeError } = await supabase
+      .from("access_codes")
+      .select("id, role, email, full_name, company, phone, whatsapp, client_domain, vercel_project_name, plan_label, monthly_amount_cents, currency, billing_start_date")
+      .eq("code", code)
+      .maybeSingle();
+    if (codeError || !accessCode) {
+      await supabase.auth.signOut({ scope: "local" });
+      setLoading(false);
+      toast.error("Invalid, expired or already-used access code.");
+      return;
+    }
+    const { error: claimError } = await supabase
+      .from("access_codes")
+      .update({ used_at: new Date().toISOString(), used_by: user.id })
+      .eq("id", accessCode.id);
+    if (claimError) {
+      await supabase.auth.signOut({ scope: "local" });
+      setLoading(false);
+      toast.error(authErrorMessage(claimError, "Could not claim this access code."));
+      return;
+    }
+    const billingStart = (accessCode as { billing_start_date?: string | null }).billing_start_date ?? null;
+    const { error: profileError } = await supabase.from("profiles").insert({
+      id: user.id,
+      email: user.email,
+      full_name: (accessCode as { full_name?: string | null }).full_name || parsed.data.full_name,
+      company: (accessCode as { company?: string | null }).company ?? null,
+      phone: (accessCode as { phone?: string | null }).phone ?? null,
+      whatsapp: (accessCode as { whatsapp?: string | null }).whatsapp ?? null,
+      client_domain: (accessCode as { client_domain?: string | null }).client_domain ?? null,
+      vercel_project_name: (accessCode as { vercel_project_name?: string | null }).vercel_project_name ?? null,
+      plan_label: (accessCode as { plan_label?: string | null }).plan_label ?? null,
+      monthly_amount_cents: (accessCode as { monthly_amount_cents?: number | null }).monthly_amount_cents ?? null,
+      currency: (accessCode as { currency?: string | null }).currency ?? "PKR",
+      billing_start_date: billingStart,
+      next_billing_date: billingStart,
+      billing_status: (accessCode as { plan_label?: string | null; monthly_amount_cents?: number | null }).plan_label || (accessCode as { monthly_amount_cents?: number | null }).monthly_amount_cents ? "active" : null,
+      is_active: true,
+    });
+    if (profileError) {
+      await supabase.auth.signOut({ scope: "local" });
+      setLoading(false);
+      toast.error(authErrorMessage(profileError, "Could not activate your profile."));
+      return;
+    }
+    const role = ((accessCode as { role?: "admin" | "client" }).role === "admin" ? "admin" : "client") as "admin" | "client";
+    const { error: roleError } = await supabase.from("user_roles").insert({ user_id: user.id, role });
+    if (roleError) {
+      await supabase.auth.signOut({ scope: "local" });
+      setLoading(false);
+      toast.error(authErrorMessage(roleError, "Could not activate your access role."));
+      return;
+    }
+    setLoading(false);
     toast.success("Account activated");
     navigate({ to: await resolveLandingRoute(), replace: true });
   }
@@ -135,9 +210,11 @@ function AuthPage() {
     if (!z.string().email().safeParse(email).success) return toast.error("Enter a valid email");
     setLoading(true);
     try {
-      const { requestPasswordReset } = await import("@/lib/password-reset.functions");
-      await requestPasswordReset({ data: { email, origin: window.location.origin } });
-      toast.success("If that email exists, a branded reset link is on its way.");
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      toast.success("If that email exists, a reset link is on its way.");
       setTab("signin");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Password reset failed.");

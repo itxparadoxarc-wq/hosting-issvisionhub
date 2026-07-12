@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
+  Users, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
 } from "lucide-react";
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  resetUserPassword, deleteUserAccount, verifyVercelProject, updateClientBilling,
+  deleteUserAccount, verifyVercelProject, updateClientBilling,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -68,7 +68,7 @@ function AdminUsersPage() {
               Account <span className="text-gradient-brand">management</span>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Create client and admin accounts, reset passwords, promote or disable users.
+              Prepare client and admin activation codes, manage roles, and link hosted websites.
             </p>
           </div>
           <CreateAccountDialog onDone={load} />
@@ -123,7 +123,6 @@ function AdminUsersPage() {
 function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
   const setActive = useServerFn(setUserActive);
   const setRole = useServerFn(setUserRole);
-  const resetPw = useServerFn(resetUserPassword);
   const del = useServerFn(deleteUserAccount);
   const update = useServerFn(updateClientBilling);
   const verifyVercel = useServerFn(verifyVercelProject);
@@ -143,20 +142,11 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       onChange();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   }
-  async function doReset() {
-    const pw = prompt("Enter a new password (min. 8 characters):");
-    if (!pw) return;
-    if (pw.length < 8) return toast.error("Password must be at least 8 characters");
-    try {
-      await resetPw({ data: { user_id: row.id, password: pw } });
-      toast.success("Password reset");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
-  }
   async function doDelete() {
-    if (!confirm(`Delete ${row.email} permanently? This cannot be undone.`)) return;
+    if (!confirm(`Remove ${row.email} from the portal? They will no longer be able to access the dashboard.`)) return;
     try {
       await del({ data: { user_id: row.id } });
-      toast.success("User deleted");
+      toast.success("User removed from portal");
       onChange();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   }
@@ -248,9 +238,6 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
               <DropdownMenuItem onClick={toggleActive}>
                 <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={doReset}>
-                <KeyRound className="mr-2 h-4 w-4" /> Reset password
-              </DropdownMenuItem>
               {row.role !== "admin" && (
                 <DropdownMenuItem onClick={linkVercel}>
                   <Link2 className="mr-2 h-4 w-4" /> {row.vercel_project_name ? "Change Vercel link" : "Link Vercel project"}
@@ -258,7 +245,7 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
-                <Trash2 className="mr-2 h-4 w-4" /> Delete account
+                <ShieldOff className="mr-2 h-4 w-4" /> Remove access
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -266,15 +253,6 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       </td>
     </tr>
   );
-}
-
-function generatePassword(len = 16) {
-  const alpha = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
-  let out = "";
-  const arr = new Uint32Array(len);
-  crypto.getRandomValues(arr);
-  for (let i = 0; i < len; i++) out += alpha[arr[i] % alpha.length];
-  return out;
 }
 
 function CreateAccountDialog({ onDone }: { onDone: () => void }) {
@@ -285,7 +263,6 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState(generatePassword());
   const [vercelProject, setVercelProject] = useState("");
   const [planLabel, setPlanLabel] = useState("");
   const [monthlyAmount, setMonthlyAmount] = useState("");
@@ -293,7 +270,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [billingStart, setBillingStart] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [phone, setPhone] = useState("");
-  const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
+  const [createdInfo, setCreatedInfo] = useState<{ email: string; code: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
   const verifyVercel = useServerFn(verifyVercelProject);
@@ -315,7 +292,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
 
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
-    setPassword(generatePassword()); setCreatedInfo(null);
+    setCreatedInfo(null);
     setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
     setVercelStatus("idle"); setVercelMsg("");
@@ -328,7 +305,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
         if (!domain || !fullName) return toast.error("Domain and full name are required");
         const amountCents = monthlyAmount ? Math.round(parseFloat(monthlyAmount) * 100) : undefined;
         const res = await createClient({ data: {
-          domain, password, full_name: fullName,
+          domain, full_name: fullName,
           company: company || undefined,
           phone: phone || undefined,
           whatsapp: whatsapp || undefined,
@@ -338,13 +315,13 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
           currency: currency || "PKR",
           billing_start_date: billingStart || null,
         } });
-        setCreatedInfo({ email: res.email, password });
-        toast.success("Client account created");
+        setCreatedInfo({ email: res.email, code: res.code });
+        toast.success("Client activation code created");
       } else {
         if (!email || !fullName) return toast.error("Email and full name are required");
-        await createAdmin({ data: { email, password, full_name: fullName } });
-        setCreatedInfo({ email, password });
-        toast.success("Admin account created");
+        const res = await createAdmin({ data: { email, full_name: fullName } });
+        setCreatedInfo({ email, code: res.code });
+        toast.success("Admin activation code created");
       }
       onDone();
     } catch (e) {
@@ -373,10 +350,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
               <div className="flex items-center gap-2 text-success">
                 <Sparkles className="h-4 w-4" /><span className="font-semibold text-sm">Account ready</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">Share these credentials with the account owner.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Share these activation details. The owner will choose their own password on the sign-in page.</p>
             </div>
             <CredLine label="Login email" value={createdInfo.email} />
-            <CredLine label="Password" value={createdInfo.password} mono />
+            <CredLine label="One-time access code" value={createdInfo.code} mono />
             <DialogFooter>
               <Button variant="outline" onClick={() => { resetForm(); }}>Create another</Button>
               <Button onClick={() => setOpen(false)} className="bg-gradient-brand text-[oklch(0.14_0.03_250)]">Done</Button>
@@ -417,8 +394,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Leave blank to link later. If set, the project must exist in your connected Vercel account —
-                    invalid slugs are rejected on save.
+                    Leave blank to link later. When the Vercel token is available, the slug is verified before saving.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -441,20 +417,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                 <Fld label="Full name" placeholder="Portal Administrator" value={fullName} onChange={setFullName} />
               </TabsContent>
             </Tabs>
-            <div>
-              <Label className="text-xs font-medium">Password</Label>
-              <div className="mt-1 flex gap-2">
-                <Input value={password} onChange={(e) => setPassword(e.target.value)} className="font-mono" />
-                <Button type="button" variant="outline" onClick={() => setPassword(generatePassword())}>
-                  <Sparkles className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
               <Button onClick={submit} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
-                {busy ? "Creating…" : "Create account"}
+                {busy ? "Creating…" : "Create activation code"}
               </Button>
             </DialogFooter>
           </div>

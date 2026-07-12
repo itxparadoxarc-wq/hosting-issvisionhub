@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,9 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { Loader2 } from "lucide-react";
-import { consumePasswordReset } from "@/lib/password-reset.functions";
+import { supabase } from "@/integrations/supabase/client";
 
-const searchSchema = z.object({ token: z.string().optional() });
+const searchSchema = z.object({ token: z.string().optional(), code: z.string().optional() });
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [{ title: "Reset password — ISS VisionHub" }] }),
@@ -20,12 +20,23 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const { token } = useSearch({ from: "/reset-password" });
+  const { token, code } = useSearch({ from: "/reset-password" });
   const [loading, setLoading] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    async function prepare() {
+      if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => null);
+      const { data } = await supabase.auth.getSession();
+      if (alive) setReady(Boolean(data.session));
+    }
+    void prepare();
+    return () => { alive = false; };
+  }, [code]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!token) return toast.error("Missing reset token — request a new link.");
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") || "");
     const confirm = String(fd.get("confirm") || "");
@@ -33,7 +44,13 @@ function ResetPasswordPage() {
     if (password !== confirm) return toast.error("Passwords do not match");
     setLoading(true);
     try {
-      await consumePasswordReset({ data: { token, newPassword: password } });
+      if (token) {
+        toast.error("This reset link format is no longer supported. Request a new reset link.");
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      await supabase.auth.signOut({ scope: "local" });
       toast.success("Password updated — please sign in.");
       navigate({ to: "/auth", replace: true });
     } catch (err) {
@@ -50,9 +67,9 @@ function ResetPasswordPage() {
         <Card className="glass-panel shadow-elevated p-8">
           <h2 className="font-display text-2xl font-semibold">Set a new password</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {token ? "Choose a strong password you haven't used before." : "This link is invalid. Request a new one from the sign-in page."}
+            {ready ? "Choose a strong password you haven't used before." : "This link is invalid or expired. Request a new one from the sign-in page."}
           </p>
-          {token && (
+          {ready && (
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="password" className="text-xs font-medium">New password</Label>

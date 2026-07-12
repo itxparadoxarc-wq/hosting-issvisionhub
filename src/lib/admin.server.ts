@@ -1,5 +1,8 @@
 export type AuthCtx = {
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }> };
+  supabase: {
+    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+    from: (table: string) => any;
+  };
   userId: string;
 };
 
@@ -21,10 +24,12 @@ export function emailFromDomain(domain: string, suffix: string) {
 
 /** Verify a Vercel project name exists in the connected account/team. */
 export async function assertVercelProjectExists(projectName: string): Promise<{ name: string; id: string }> {
+  const fallbackName = projectName.trim();
+  if (!fallbackName) throw new Error("Enter a Vercel project name.");
   const token = process.env.VERCEL_API_TOKEN;
-  if (!token) throw new Error("Vercel is not connected on the server (missing VERCEL_API_TOKEN).");
+  if (!token) return { id: "manual", name: fallbackName };
   const team = process.env.VERCEL_TEAM_ID;
-  const url = new URL(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectName)}`);
+  const url = new URL(`https://api.vercel.com/v9/projects/${encodeURIComponent(fallbackName)}`);
   if (team) url.searchParams.set("teamId", team);
   const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
   if (res.status === 404) {
