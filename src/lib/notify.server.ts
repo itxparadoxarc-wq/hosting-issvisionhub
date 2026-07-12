@@ -39,7 +39,12 @@ export async function sendResend(to: string | string[], subject: string, html: s
     console.info(`[notify] sending email to ${clean.length} recipient(s): ${subject}`);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
+      },
       body: JSON.stringify({
         from,
         to: clean,
