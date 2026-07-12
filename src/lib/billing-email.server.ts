@@ -39,9 +39,9 @@ async function getClient(ctx: AuthCtx, userId: string): Promise<ClientEmailRow> 
   return (data ?? {}) as ClientEmailRow;
 }
 
-async function logEmailActivity(ctx: AuthCtx, userId: string | null, action: string, invoiceId: string | undefined, receipts: EmailReceipt[]) {
+async function logEmailActivity(ctx: AuthCtx, action: string, invoiceId: string | undefined, receipts: EmailReceipt[]) {
   await ctx.supabase.from("activity_logs").insert({
-    user_id: userId,
+    user_id: ctx.userId,
     action,
     entity: "invoice_email",
     entity_id: invoiceId ?? null,
@@ -72,7 +72,7 @@ export async function sendInvoiceCreatedEmails(ctx: AuthCtx, invoice: InvoiceEma
   const adminSent = await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
   receipts.push({ kind: "admin", id: adminSent.id, recipients: adminSent.recipients });
 
-  await logEmailActivity(ctx, invoice.user_id, "invoice_email_sent", invoice.id, receipts);
+  await logEmailActivity(ctx, "invoice_email_sent", invoice.id, receipts);
   return receipts;
 }
 
@@ -103,7 +103,7 @@ export async function sendInvoiceStatusEmails(ctx: AuthCtx, invoice: InvoiceEmai
   const adminSent = await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
   receipts.push({ kind: "admin", id: adminSent.id, recipients: adminSent.recipients });
 
-  await logEmailActivity(ctx, invoice.user_id, `invoice_${status}_email_sent`, invoice.id, receipts);
+  await logEmailActivity(ctx, `invoice_${status}_email_sent`, invoice.id, receipts);
   return receipts;
 }
 
@@ -130,6 +130,6 @@ export async function sendPaymentSubmittedEmails(ctx: AuthCtx, invoice: InvoiceE
   const adminSent = await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
   receipts.push({ kind: "admin", id: adminSent.id, recipients: adminSent.recipients });
 
-  await logEmailActivity(ctx, invoice.user_id, "payment_submission_email_sent", invoice.id, receipts);
+  await logEmailActivity(ctx, "payment_submission_email_sent", invoice.id, receipts);
   return receipts;
 }
