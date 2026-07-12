@@ -309,8 +309,17 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
               </TabsList>
               <TabsContent value="client" className="space-y-3 mt-4">
                 <Fld label="Client website domain" placeholder="acme.com" value={domain} onChange={setDomain} />
-                <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
-                <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
+                <div className="grid grid-cols-2 gap-3">
+                  <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
+                  <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
+                </div>
+                <Fld label="Vercel project name" placeholder="acme-site" value={vercelProject} onChange={setVercelProject} />
+                <div className="grid grid-cols-3 gap-3">
+                  <Fld label="Plan label" placeholder="Business" value={planLabel} onChange={setPlanLabel} />
+                  <Fld label="Monthly amount" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
+                  <Fld label="Currency" placeholder="PKR" value={currency} onChange={setCurrency} />
+                </div>
+                <Fld label="Billing start date (optional)" type="date" value={billingStart} onChange={setBillingStart} />
                 <p className="text-xs text-muted-foreground">
                   Login email is generated as{" "}
                   <span className="font-mono">{domain ? `${domain.replace(/[^a-z0-9.-]/gi,"-").toLowerCase()}@clients.issvisionhub.online` : "…"}</span>
@@ -330,6 +339,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                 </Button>
               </div>
             </div>
+
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
               <Button onClick={submit} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
