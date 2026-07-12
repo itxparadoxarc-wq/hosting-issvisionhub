@@ -258,6 +258,22 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
+  const verifyVercel = useServerFn(verifyVercelProject);
+  const [vercelStatus, setVercelStatus] = useState<"idle" | "checking" | "ok" | "bad">("idle");
+  const [vercelMsg, setVercelMsg] = useState<string>("");
+
+  async function runVerifyVercel() {
+    if (!vercelProject.trim()) return toast.error("Enter a Vercel project name first");
+    setVercelStatus("checking"); setVercelMsg("");
+    try {
+      const res = await verifyVercel({ data: { project_name: vercelProject.trim() } });
+      setVercelStatus("ok"); setVercelMsg(`Verified: ${res.name}`); setVercelProject(res.name);
+      toast.success(`Vercel project "${res.name}" verified`);
+    } catch (e) {
+      setVercelStatus("bad"); setVercelMsg(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Vercel verification failed");
+    }
+  }
 
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
