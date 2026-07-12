@@ -33,17 +33,31 @@ const signUpSchema = z.object({
 
 type Tab = "signin" | "signup" | "forgot";
 
+function authErrorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = String((error as { message?: unknown }).message ?? "").trim();
+    if (message) return message;
+  }
+  if (typeof error === "string" && error.trim()) return error;
+  return fallback;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("signin");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession()
-      .then(({ data }) => {
-        if (data.session) navigate({ to: "/dashboard", replace: true });
+    supabase.auth.getUser()
+      .then(({ data, error }) => {
+        if (error) {
+          void supabase.auth.signOut({ scope: "local" });
+          return;
+        }
+        if (data.user) navigate({ to: "/dashboard", replace: true });
       })
-      .catch(() => { /* ignore — user simply isn't signed in */ });
+      .catch(() => { void supabase.auth.signOut({ scope: "local" }); });
   }, [navigate]);
 
   async function onSignIn(e: React.FormEvent<HTMLFormElement>) {
@@ -54,7 +68,7 @@ function AuthPage() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
     toast.success("Welcome back");
     navigate({ to: "/dashboard", replace: true });
   }
@@ -87,7 +101,7 @@ function AuthPage() {
       if (msg.includes("access code") || msg.includes("required")) {
         return toast.error("Invalid, expired or already-used access code.");
       }
-      return toast.error(error.message);
+      return toast.error(authErrorMessage(error, "Account activation failed."));
     }
     // Try to sign in immediately (works when email confirmation is disabled)
     const { error: signInErr } = await supabase.auth.signInWithPassword({
@@ -112,7 +126,7 @@ function AuthPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(authErrorMessage(error, "Password reset failed."));
     toast.success("Reset link sent — check your inbox.");
     setTab("signin");
   }

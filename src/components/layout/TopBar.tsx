@@ -11,14 +11,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/hooks/use-role";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function TopBar({ children, user }: { children?: ReactNode; user?: User }) {
   const email = user?.email ?? "";
   const { role } = useRole();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const initials = (email || "?").slice(0, 2).toUpperCase();
 
   async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
     navigate({ to: "/auth", replace: true });
@@ -47,7 +51,7 @@ export function TopBar({ children, user }: { children?: ReactNode; user?: User }
             <DropdownMenuLabel className="text-xs">{email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link to="/settings">Profile & settings</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/billing">Billing</Link></DropdownMenuItem>
+            {role === "client" && <DropdownMenuItem asChild><Link to="/billing">Billing</Link></DropdownMenuItem>}
             {role === "admin" && (
               <DropdownMenuItem asChild><Link to="/admin">Admin console</Link></DropdownMenuItem>
             )}
