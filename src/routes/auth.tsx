@@ -14,8 +14,8 @@ import { Loader2, ArrowRight, ShieldCheck, Zap, Globe, KeyRound } from "lucide-r
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — ISS VisionHub Portal" },
-      { name: "description", content: "Sign in or activate your ISS VisionHub managed hosting portal account." },
+      { title: "Sign in — ISS Vision Hub Portal" },
+      { name: "description", content: "Sign in or activate your ISS Vision Hub managed hosting portal account." },
     ],
   }),
   component: AuthPage,
@@ -158,7 +158,7 @@ function AuthPage() {
               Deploy at the speed of <span className="text-gradient-brand">vision</span>.
             </h1>
             <p className="mt-4 text-base text-muted-foreground">
-              Enterprise-grade infrastructure, wrapped in the ISS VisionHub experience.
+              Enterprise-grade infrastructure, wrapped in the ISS Vision Hub experience.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -180,7 +180,7 @@ function AuthPage() {
           </div>
         </div>
         <div className="relative text-xs text-muted-foreground">
-          © {new Date().getFullYear()} ISS VisionHub · Turning Vision into Success
+          © {new Date().getFullYear()} ISS Vision Hub · Turning Vision into Success
         </div>
       </aside>
 
@@ -264,12 +264,12 @@ function AuthPage() {
             <div className="mt-6 flex items-start gap-2 rounded-lg border border-border bg-background/40 p-3 text-xs text-muted-foreground">
               <KeyRound className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
               <span>
-                Sign-ups require a one-time access code issued by an ISS VisionHub administrator.
+                Sign-ups require a one-time access code issued by an ISS Vision Hub administrator.
               </span>
             </div>
           </Card>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            By continuing you agree to the ISS VisionHub{" "}
+            By continuing you agree to the ISS Vision Hub{" "}
             <Link to="/" className="underline underline-offset-4 hover:text-primary">Terms</Link>{" "}
             and{" "}
             <Link to="/" className="underline underline-offset-4 hover:text-primary">Privacy Policy</Link>.

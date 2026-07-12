@@ -10,7 +10,7 @@ import { Inbox, Mail, Trash2, CheckCircle2, Globe, MessageCircle } from "lucide-
 import { mailtoLink } from "@/lib/contact";
 
 export const Route = createFileRoute("/_authenticated/admin/plan-requests")({
-  head: () => ({ meta: [{ title: "Plan requests — Admin — ISS VisionHub" }] }),
+  head: () => ({ meta: [{ title: "Plan requests — Admin — ISS Vision Hub" }] }),
   component: PlanRequestsPage,
 });
 
@@ -79,12 +79,12 @@ function PlanRequestsPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button asChild size="sm" variant="outline">
-                    <a href={mailtoLink(`ISS VisionHub — ${r.plan} plan`, `Hi ${r.full_name},\n\nThanks for your interest in our ${r.plan} plan.`)}>
+                    <a href={mailtoLink(`ISS Vision Hub — ${r.plan} plan`, `Hi ${r.full_name},\n\nThanks for your interest in our ${r.plan} plan.`)}>
                       <Mail className="h-4 w-4 mr-1" /> Email
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10">
-                    <a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${r.full_name}, ISS VisionHub here about your ${r.plan} plan request.`)}`} target="_blank" rel="noopener noreferrer">
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${r.full_name}, ISS Vision Hub here about your ${r.plan} plan request.`)}`} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
                     </a>
                   </Button>

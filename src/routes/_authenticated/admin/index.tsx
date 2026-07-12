@@ -5,7 +5,7 @@ import { ShieldCheck, Users, Receipt, ArrowRight, CircleDollarSign, Activity } f
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
-  head: () => ({ meta: [{ title: "Admin — ISS VisionHub Portal" }] }),
+  head: () => ({ meta: [{ title: "Admin — ISS Vision Hub Portal" }] }),
   component: AdminHome,
 });
 

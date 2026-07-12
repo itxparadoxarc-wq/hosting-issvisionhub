@@ -16,10 +16,10 @@ import { CONTACT, mailtoLink } from "@/lib/contact";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ISS VisionHub — Managed Hosting Portal" },
-      { name: "description", content: "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure." },
-      { property: "og:title", content: "ISS VisionHub — Managed Hosting Portal" },
-      { property: "og:description", content: "Premium white-label managed hosting by ISS VisionHub. Deploy, scale and monitor with enterprise-grade infrastructure." },
+      { title: "ISS Vision Hub — Managed Hosting Portal" },
+      { name: "description", content: "Premium white-label managed hosting by ISS Vision Hub. Deploy, scale and monitor with enterprise-grade infrastructure." },
+      { property: "og:title", content: "ISS Vision Hub — Managed Hosting Portal" },
+      { property: "og:description", content: "Premium white-label managed hosting by ISS Vision Hub. Deploy, scale and monitor with enterprise-grade infrastructure." },
     ],
   }),
   component: LandingPage,
@@ -80,7 +80,7 @@ function LandingPage() {
           Deploy at the speed of <span className="text-gradient-brand">vision</span>.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          ISS VisionHub delivers premium managed hosting for your website — enterprise infrastructure, wrapped in your brand.
+          ISS Vision Hub delivers premium managed hosting for your website — enterprise infrastructure, wrapped in your brand.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <a href="#plans" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-brand px-7 text-sm font-semibold text-[oklch(0.14_0.03_250)] shadow-glow transition-transform hover:scale-[1.02]">
@@ -167,12 +167,12 @@ function LandingPage() {
             <a href={`https://wa.me/${CONTACT.whatsappDigits}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp {CONTACT.whatsappNumber}</a>
             <a href={mailtoLink()} className="hover:text-foreground">{CONTACT.email}</a>
           </div>
-          <div>© {new Date().getFullYear()} ISS VisionHub · Turning Vision into Success</div>
+          <div>© {new Date().getFullYear()} ISS Vision Hub · Turning Vision into Success</div>
         </div>
       </footer>
 
       <RequestPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
-      <WhatsAppFab prefill="Hi ISS VisionHub! I'd like to learn about your hosting plans." />
+      <WhatsAppFab prefill="Hi ISS Vision Hub! I'd like to learn about your hosting plans." />
       <Zap className="hidden" />
     </div>
   );

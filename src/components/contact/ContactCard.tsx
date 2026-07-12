@@ -5,7 +5,7 @@ import { CONTACT, supportWaLink, mailtoLink } from "@/lib/contact";
 /**
  * Client-facing support / contact card.
  * Renders WhatsApp, email and phone CTAs backed by the official
- * ISS VisionHub channels.
+ * ISS Vision Hub channels.
  */
 export function ContactCard({
   title = "Talk to your account team",
@@ -30,7 +30,7 @@ export function ContactCard({
         </h3>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Reach ISS VisionHub in minutes — WhatsApp is fastest.
+        Reach ISS Vision Hub in minutes — WhatsApp is fastest.
       </p>
 
       <div className="mt-4 grid gap-2">
@@ -96,7 +96,7 @@ export function WhatsAppFab({ prefill }: { prefill?: string }) {
       href={supportWaLink(prefill)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat with ISS VisionHub on WhatsApp"
+      aria-label="Chat with ISS Vision Hub on WhatsApp"
       className="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_30px_-8px_rgba(37,211,102,0.6)] ring-2 ring-[#25D366]/40 transition-transform hover:scale-105 active:scale-95"
     >
       <WhatsAppGlyph className="h-7 w-7" />

@@ -17,7 +17,7 @@ type Profile = Tables<"profiles">;
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({
     meta: [
-      { title: "Billing — ISS VisionHub Portal" },
+      { title: "Billing — ISS Vision Hub Portal" },
       { name: "description", content: "View your hosting subscription, payment method on file, and monthly invoices." },
     ],
   }),
@@ -175,7 +175,7 @@ function BillingPage() {
       <ContactCard
         title="Billing questions?"
         subject={`Billing help — ${profile?.client_domain ?? "my account"}`}
-        prefill={`Hi ISS VisionHub, I have a question about my hosting invoice for ${profile?.client_domain ?? "my site"}.`}
+        prefill={`Hi ISS Vision Hub, I have a question about my hosting invoice for ${profile?.client_domain ?? "my site"}.`}
       />
     </div>
   );
