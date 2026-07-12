@@ -76,6 +76,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: {
     domain: string;
+    email?: string;
     password?: string;
     full_name: string;
     company?: string;
@@ -89,6 +90,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   }) =>
     z.object({
       domain: z.string().min(3),
+      email: z.string().email().optional(),
       password: z.string().min(8).optional(),
       full_name: z.string().min(1),
       company: z.string().optional(),
@@ -106,7 +108,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
     await requireAdmin(ctx);
     const domain = sanitizeDomain(data.domain);
     const suffix = process.env.CLIENT_EMAIL_DOMAIN || "clients.issvisionhub.online";
-    const email = emailFromDomain(domain, suffix);
+    const email = data.email?.trim().toLowerCase() || emailFromDomain(domain, suffix);
 
     const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     const bytes = new Uint32Array(12);
@@ -352,7 +354,7 @@ export const createInvoice = createServerFn({ method: "POST" })
       link: "/billing",
     });
 
-    // Branded emails — client + admins
+    // Branded emails — client + admins. Never swallow delivery failures; admins need to know immediately.
     try {
       const notify = await import("./notify.server");
       const client = (clientProfile as { email?: string | null; full_name?: string | null; client_domain?: string | null } | null) ?? {};
@@ -366,7 +368,10 @@ export const createInvoice = createServerFn({ method: "POST" })
         const t = notify.emailNewInvoiceToAdmin(invLike, client);
         await notify.sendResend(admins, t.subject, t.html);
       }
-    } catch (e) { console.error("[createInvoice] email error", (e as Error).message); }
+    } catch (e) {
+      console.error("[createInvoice] email error", (e as Error).message);
+      throw new Error(`Invoice created, but email delivery failed: ${(e as Error).message}`);
+    }
 
     return { id: row.id, invoice_number: row.invoice_number };
   });
@@ -402,7 +407,10 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
                   : null;
           if (t) await notify.sendResend(c.email, t.subject, t.html);
         }
-      } catch (e) { console.error("[setInvoiceStatus] email error", (e as Error).message); }
+      } catch (e) {
+        console.error("[setInvoiceStatus] email error", (e as Error).message);
+        throw new Error(`Status updated, but email delivery failed: ${(e as Error).message}`);
+      }
     }
     return { ok: true };
   });
@@ -471,7 +479,10 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
         const t = notify.emailPaymentSubmittedToAdmin(invLike, c);
         await notify.sendResend(adminList, t.subject, t.html);
       }
-    } catch (e) { console.error("[submitPaymentProof] email error", (e as Error).message); }
+    } catch (e) {
+      console.error("[submitPaymentProof] email error", (e as Error).message);
+      throw new Error(`Payment proof saved, but email delivery failed: ${(e as Error).message}`);
+    }
 
     return { ok: true };
   });
