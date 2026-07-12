@@ -280,10 +280,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const createAdmin = useServerFn(createAdminAccount);
 
   function applyPlanId(id: string) {
-    const p = HOSTING_PLANS.find((x) => x.id === id);
+    const p = HOSTING_PLANS.find((x) => x.slug === id);
     if (!p) return;
     setPlanLabel(p.name);
-    if (p.monthlyAmountCents != null) setMonthlyAmount(String(p.monthlyAmountCents / 100));
+    if (p.priceMonthly > 0) setMonthlyAmount(String(p.priceMonthly));
     setCurrency(p.currency);
   }
 
@@ -374,11 +374,11 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                 </div>
                 <div>
                   <Label className="text-xs font-medium">Hosting plan</Label>
-                  <Select value={HOSTING_PLANS.find((p) => p.name === planLabel)?.id ?? ""} onValueChange={applyPlanId}>
+                  <Select value={HOSTING_PLANS.find((p) => p.name === planLabel)?.slug ?? ""} onValueChange={applyPlanId}>
                     <SelectTrigger className="mt-1"><SelectValue placeholder="Choose a plan…" /></SelectTrigger>
                     <SelectContent>
                       {HOSTING_PLANS.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                        <SelectItem key={p.slug} value={p.slug}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -458,16 +458,16 @@ function ChangePlanDialog({
 
   function pickPlan(id: string) {
     setPlanId(id);
-    const p = HOSTING_PLANS.find((x) => x.id === id);
-    if (p?.monthlyAmountCents != null) setAmount(String(p.monthlyAmountCents / 100));
+    const p = HOSTING_PLANS.find((x) => x.slug === id);
+    if (p && p.priceMonthly > 0) setAmount(String(p.priceMonthly));
   }
 
   async function save() {
-    const p = HOSTING_PLANS.find((x) => x.id === planId);
+    const p = HOSTING_PLANS.find((x) => x.slug === planId);
     if (!p) return toast.error("Choose a plan");
     setBusy(true);
     try {
-      const cents = amount ? Math.round(parseFloat(amount) * 100) : p.monthlyAmountCents;
+      const cents = amount ? Math.round(parseFloat(amount) * 100) : Math.round(p.priceMonthly * 100);
       await update({ data: {
         user_id: row.id,
         plan_label: p.name,
@@ -494,7 +494,7 @@ function ChangePlanDialog({
               <SelectTrigger className="mt-1"><SelectValue placeholder="Choose plan…" /></SelectTrigger>
               <SelectContent>
                 {HOSTING_PLANS.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                  <SelectItem key={p.slug} value={p.slug}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
