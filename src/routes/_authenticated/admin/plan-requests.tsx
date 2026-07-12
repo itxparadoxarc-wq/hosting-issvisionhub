@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Inbox, Mail, Trash2, CheckCircle2, Globe } from "lucide-react";
+import { Inbox, Mail, Trash2, CheckCircle2, Globe, MessageCircle } from "lucide-react";
+import { mailtoLink } from "@/lib/contact";
 
 export const Route = createFileRoute("/_authenticated/admin/plan-requests")({
   head: () => ({ meta: [{ title: "Plan requests — Admin — ISS VisionHub" }] }),
