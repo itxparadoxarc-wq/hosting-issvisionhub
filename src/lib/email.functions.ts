@@ -9,37 +9,6 @@ type AuthCtx = {
   userId: string;
 };
 
-async function sendResend(payload: { to: string | string[]; subject: string; html: string; from?: string }) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("RESEND_API_KEY not configured");
-  const from = payload.from || process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>";
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: Array.isArray(payload.to) ? payload.to : [payload.to], subject: payload.subject, html: payload.html }),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Resend ${res.status}: ${text}`);
-  }
-  return (await res.json()) as { id: string };
-}
-
-function brandedEmail(title: string, body: string, cta?: { label: string; url: string }) {
-  return `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;">
-  <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
-    <div style="text-align:center;margin-bottom:24px;">
-      <span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span>
-    </div>
-    <div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;">
-      <h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 16px;color:#F8FAFC;">${title}</h1>
-      <div style="font-size:15px;line-height:1.6;color:#CBD5E1;">${body}</div>
-      ${cta ? `<div style="margin-top:24px;"><a href="${cta.url}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">${cta.label}</a></div>` : ""}
-    </div>
-    <p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p>
-  </div></body></html>`;
-}
-
 /** Admin-only: send arbitrary branded email (welcome, credentials, etc.). */
 export const sendBrandedEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -59,8 +28,17 @@ export const sendBrandedEmail = createServerFn({ method: "POST" })
     const ctx = context as AuthCtx;
     const { data: isAdmin } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Forbidden");
+    const key = process.env.RESEND_API_KEY;
+    if (!key) throw new Error("RESEND_API_KEY not configured");
     const cta = data.ctaLabel && data.ctaUrl ? { label: data.ctaLabel, url: data.ctaUrl } : undefined;
-    return await sendResend({ to: data.to, subject: data.subject, html: brandedEmail(data.title, data.body, cta) });
+    const html = `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;"><div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div><div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 16px;color:#F8FAFC;">${data.title}</h1><div style="font-size:15px;line-height:1.6;color:#CBD5E1;">${data.body}</div>${cta ? `<div style="margin-top:24px;"><a href="${cta.url}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">${cta.label}</a></div>` : ""}</div><p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p></div></body></html>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>", to: [data.to], subject: data.subject, html }),
+    });
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()) as { id: string };
   });
 
 /** Admin-only: send client welcome with generated credentials. */
@@ -81,6 +59,8 @@ export const sendClientWelcome = createServerFn({ method: "POST" })
     const ctx = context as AuthCtx;
     const { data: isAdmin } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Forbidden");
+    const key = process.env.RESEND_API_KEY;
+    if (!key) throw new Error("RESEND_API_KEY not configured");
     const body = `
       <p>Welcome to your ISS VisionHub Hosting Portal for <strong>${data.domain}</strong>.</p>
       <p>Your login credentials:</p>
@@ -89,9 +69,12 @@ export const sendClientWelcome = createServerFn({ method: "POST" })
         <div style="margin-top:6px;"><span style="color:#64748B;">Password:</span> ${data.password}</div>
       </div>
       <p style="margin-top:16px;">Please change your password after signing in.</p>`;
-    return await sendResend({
-      to: data.to,
-      subject: "Your ISS VisionHub Portal is ready",
-      html: brandedEmail("Your portal is ready", body, { label: "Sign in", url: data.loginUrl }),
+    const html = `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;"><div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div><div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 16px;color:#F8FAFC;">Your portal is ready</h1><div style="font-size:15px;line-height:1.6;color:#CBD5E1;">${body}</div><div style="margin-top:24px;"><a href="${data.loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">Sign in</a></div></div><p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p></div></body></html>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>", to: [data.to], subject: "Your ISS VisionHub Portal is ready", html }),
     });
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()) as { id: string };
   });
