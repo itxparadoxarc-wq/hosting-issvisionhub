@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/admin/invoices")({
 
 type Invoice = Tables<"invoices">;
 type Profile = Pick<Tables<"profiles">, "id" | "full_name" | "client_domain">;
-type Plan = Pick<Tables<"hosting_plans">, "id" | "slug" | "name" | "price_monthly">;
+type Plan = Pick<Tables<"hosting_plans">, "id" | "slug" | "name" | "price_monthly" | "currency">;
 
 function AdminInvoicesPage() {
   const [rows, setRows] = useState<Invoice[] | null>(null);
