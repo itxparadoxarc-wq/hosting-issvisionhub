@@ -59,7 +59,7 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getUser()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error) {
           void supabase.auth.signOut({ scope: "local" });
           return;
