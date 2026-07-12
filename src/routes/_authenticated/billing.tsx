@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
+import { ContactCard } from "@/components/contact/ContactCard";
 
 type Invoice = Tables<"invoices">;
 type Profile = Tables<"profiles">;
