@@ -10,6 +10,8 @@ type AuthCtx = {
   userId: string;
 };
 
+const SECURITY_FROM = "ISS VisionHub Security <security@issvisionhub.online>";
+
 /** Admin-only: send arbitrary branded email (welcome, credentials, etc.). */
 export const sendBrandedEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -41,7 +43,7 @@ export const sendBrandedEmail = createServerFn({ method: "POST" })
         Accept: "application/json",
         "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
       },
-      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>", to: [data.to], subject: data.subject, html }),
+      body: JSON.stringify({ from: SECURITY_FROM, to: [data.to], subject: data.subject, html, reply_to: "support@issvisionhub.online" }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 500)}`);
     return (await res.json()) as { id: string };
@@ -84,7 +86,7 @@ export const sendClientWelcome = createServerFn({ method: "POST" })
         Accept: "application/json",
         "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
       },
-      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>", to: [data.to], subject: "Your ISS VisionHub Portal is ready", html }),
+      body: JSON.stringify({ from: SECURITY_FROM, to: [data.to], subject: "Your ISS VisionHub Portal is ready", html, reply_to: "support@issvisionhub.online" }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 500)}`);
     return (await res.json()) as { id: string };
@@ -118,10 +120,11 @@ export const sendResendTestEmail = createServerFn({ method: "POST" })
         "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
       },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>",
+        from: SECURITY_FROM,
         to: [to],
         subject: "ISS VisionHub email test",
         html,
+        reply_to: "support@issvisionhub.online",
       }),
     });
     const body = await res.text();
