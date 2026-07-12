@@ -227,13 +227,87 @@ function BillingPage() {
 function InvoiceStatus({ status }: { status: string }) {
   const cls =
     status === "paid" ? "bg-success/15 text-success border-success/30" :
+    status === "submitted" ? "bg-primary/15 text-primary border-primary/30" :
     status === "pending" ? "bg-warning/15 text-warning border-warning/30" :
+    status === "overdue" ? "bg-destructive/15 text-destructive border-destructive/30" :
     status === "failed" ? "bg-destructive/15 text-destructive border-destructive/30" :
     "bg-muted text-muted-foreground border-border";
-  const Icon = status === "paid" ? CheckCircle2 : Clock;
+  const Icon = status === "paid" ? CheckCircle2 : status === "submitted" ? Upload : Clock;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${cls}`}>
       <Icon className="h-3 w-3" /> {status}
     </span>
+  );
+}
+
+function SubmitProofDialog({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [method, setMethod] = useState("Bank transfer");
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const submit = useServerFn(submitPaymentProof);
+
+  const waMsg = `Hi ISS VisionHub, I just paid invoice ${invoice.invoice_number} (${invoice.currency} ${Number(invoice.amount).toLocaleString()}). Reference: ${reference || "<attach screenshot>"}. Method: ${method}.`;
+
+  async function save() {
+    if (!reference.trim()) return toast.error("Enter your transaction reference / TXID");
+    setSaving(true);
+    try {
+      await submit({ data: { invoice_id: invoice.id, payment_method: method, payment_reference: reference.trim(), note: note || undefined } });
+      toast.success("Payment submitted — we'll confirm shortly");
+      setOpen(false); setReference(""); setNote("");
+      onDone();
+    } catch (e) { toast.error((e as Error).message); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" className="h-8 text-xs">
+          <Upload className="mr-1.5 h-3.5 w-3.5" /> Submit payment
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Submit payment proof</DialogTitle>
+          <DialogDescription>
+            Paid this invoice? Share the reference so we can confirm it. Or send the screenshot on WhatsApp for the fastest turnaround.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Payment method</Label>
+            <select value={method} onChange={(e) => setMethod(e.target.value)}
+                    className="w-full mt-1 h-10 rounded-md border border-border bg-background px-3 text-sm">
+              <option>Bank transfer</option>
+              <option>JazzCash</option>
+              <option>Easypaisa</option>
+              <option>Wise</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <Label>Transaction reference / TXID</Label>
+            <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. TXN-19283746" />
+          </div>
+          <div>
+            <Label>Note (optional)</Label>
+            <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Anything we should know" />
+          </div>
+          <a href={supportWaLink(waMsg)} target="_blank" rel="noopener noreferrer"
+             className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 text-xs font-semibold hover:bg-card">
+            <MessageCircle className="h-4 w-4 text-success" /> Send proof on WhatsApp
+          </a>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button onClick={save} disabled={saving} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
+            {saving ? "Submitting…" : "Submit payment"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
