@@ -226,6 +226,11 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState(generatePassword());
+  const [vercelProject, setVercelProject] = useState("");
+  const [planLabel, setPlanLabel] = useState("");
+  const [monthlyAmount, setMonthlyAmount] = useState("");
+  const [currency, setCurrency] = useState("PKR");
+  const [billingStart, setBillingStart] = useState("");
   const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
@@ -233,6 +238,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setPassword(generatePassword()); setCreatedInfo(null);
+    setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
   }
 
   async function submit() {
@@ -240,7 +246,16 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
     try {
       if (tab === "client") {
         if (!domain || !fullName) return toast.error("Domain and full name are required");
-        const res = await createClient({ data: { domain, password, full_name: fullName, company: company || undefined } });
+        const amountCents = monthlyAmount ? Math.round(parseFloat(monthlyAmount) * 100) : undefined;
+        const res = await createClient({ data: {
+          domain, password, full_name: fullName,
+          company: company || undefined,
+          vercel_project_name: vercelProject || undefined,
+          plan_label: planLabel || undefined,
+          monthly_amount_cents: amountCents,
+          currency: currency || "PKR",
+          billing_start_date: billingStart || null,
+        } });
         setCreatedInfo({ email: res.email, password });
         toast.success("Client account created");
       } else {
@@ -256,6 +271,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   }
+
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
