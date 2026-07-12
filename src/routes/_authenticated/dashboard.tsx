@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useRole } from "@/hooks/use-role";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Rocket, Globe, ShieldCheck, Gauge, CheckCircle2, ArrowUpRight, Clock, Wifi,
