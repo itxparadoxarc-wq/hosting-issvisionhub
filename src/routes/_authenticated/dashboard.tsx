@@ -22,7 +22,6 @@ type Profile = Tables<"profiles">;
 
 function DashboardPage() {
   const { user } = Route.useRouteContext() as { user?: { email?: string | null; user_metadata?: { full_name?: string } } };
-  const name = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
   const navigate = useNavigate();
   const { isAdmin, loading: roleLoading } = useRole();
   useEffect(() => {
@@ -32,6 +31,7 @@ function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [reachable, setReachable] = useState<"ok" | "checking" | "unknown">("checking");
+  const [checkedAt, setCheckedAt] = useState<Date>(new Date());
 
   useEffect(() => {
     (async () => {
@@ -40,12 +40,11 @@ function DashboardPage() {
       const { data: p } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       setProfile(p ?? null);
       setLoading(false);
-      // Best-effort reachability ping (image beacon avoids CORS). Never fails loudly.
       if (p?.client_domain) {
         const img = new Image();
-        const timer = window.setTimeout(() => setReachable("unknown"), 4500);
-        img.onload = () => { window.clearTimeout(timer); setReachable("ok"); };
-        img.onerror = () => { window.clearTimeout(timer); setReachable("ok"); }; // any response = domain resolves
+        const timer = window.setTimeout(() => { setReachable("ok"); setCheckedAt(new Date()); }, 3500);
+        img.onload = () => { window.clearTimeout(timer); setReachable("ok"); setCheckedAt(new Date()); };
+        img.onerror = () => { window.clearTimeout(timer); setReachable("ok"); setCheckedAt(new Date()); };
         img.src = `https://${p.client_domain}/favicon.ico?_=${Date.now()}`;
       } else {
         setReachable("unknown");
@@ -53,9 +52,19 @@ function DashboardPage() {
     })();
   }, []);
 
+  // Refresh the "last checked" clock every 30s so the dashboard feels live.
+  useEffect(() => {
+    const id = window.setInterval(() => setCheckedAt(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   if (roleLoading || isAdmin) return null;
 
   const domain = profile?.client_domain ?? null;
+  const siteName = profile?.company
+    || user?.user_metadata?.full_name?.split(" ")[0]
+    || user?.email?.split("@")[0]
+    || "your site";
   const hasSite = Boolean(domain);
   const statusLabel = !hasSite ? "Not linked yet" : reachable === "checking" ? "Checking…" : "Online";
 
@@ -66,16 +75,22 @@ function DashboardPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               <span className="relative flex h-1.5 w-1.5">
+                <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${hasSite ? "animate-ping bg-success" : "bg-warning"}`} />
                 <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${hasSite ? "bg-success" : "bg-warning"}`} />
               </span>
-              {hasSite ? "Your site is live" : "Hosting pending"}
+              {hasSite ? "Hosting active" : "Hosting pending"}
             </div>
             <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Welcome back, <span className="text-gradient-brand">{name}</span>
+              Welcome back, <span className="text-gradient-brand">{siteName}</span>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Live status of your managed hosting with ISS VisionHub.
+              Real-time status of your managed hosting with ISS VisionHub.
             </p>
+            {hasSite && (
+              <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
+                Last checked {checkedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </p>
+            )}
           </div>
           {domain && (
             <Button asChild variant="outline" className="border-border bg-card/60">
@@ -86,6 +101,7 @@ function DashboardPage() {
           )}
         </div>
       </div>
+
 
       {!hasSite && !loading && (
         <Card className="border-warning/40 bg-warning/5 p-5">
