@@ -35,27 +35,35 @@ function BillingPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
-      if (!u.user) return;
-      const [pRes, iRes] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle(),
-        supabase.from("invoices").select("*").eq("user_id", u.user.id).order("created_at", { ascending: false }),
-      ]);
-      if (pRes.error) toast.error(pRes.error.message);
-      if (iRes.error) toast.error(iRes.error.message);
-      setProfile(pRes.data ?? null);
-      setInvoices(iRes.data ?? []);
-    })();
-  }, []);
+  const load = async () => {
+    const { data: sess } = await supabase.auth.getSession();
+    const uid = sess.session?.user?.id;
+    if (!uid) return;
+    const [pRes, iRes] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+      supabase.from("invoices").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+    ]);
+    if (pRes.error) toast.error(pRes.error.message);
+    if (iRes.error) toast.error(iRes.error.message);
+    setProfile(pRes.data ?? null);
+    setInvoices(iRes.data ?? []);
+  };
+
+  useEffect(() => { load(); }, []);
 
   const currency = profile?.currency ?? "PKR";
   const monthly = ((profile?.monthly_amount_cents ?? 0) / 100).toFixed(2);
   const outstanding = useMemo(
-    () => (invoices ?? []).filter((i) => i.status === "pending" || i.status === "failed"),
+    () => (invoices ?? []).filter((i) => i.status === "pending" || i.status === "failed" || i.status === "overdue"),
     [invoices],
   );
+  const pastDue = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return (invoices ?? []).filter((i) =>
+      (i.status === "pending" || i.status === "failed" || i.status === "overdue") &&
+      i.due_date && i.due_date < today,
+    );
+  }, [invoices]);
 
   return (
     <div className="space-y-6 animate-fade-in">
