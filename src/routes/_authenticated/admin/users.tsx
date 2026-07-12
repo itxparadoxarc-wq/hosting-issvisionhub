@@ -368,38 +368,23 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
-                <div>
-                  <Label className="text-xs font-medium">Vercel project name</Label>
-                  <div className="mt-1 flex gap-2">
-                    <Input
-                      value={vercelProject}
-                      onChange={(e) => { setVercelProject(e.target.value); setVercelStatus("idle"); setVercelMsg(""); }}
-                      placeholder="acme-site (exact slug from Vercel → Project Settings)"
-                      className="font-mono"
-                    />
-                    <Button
-                      type="button" variant="outline" onClick={runVerifyVercel}
-                      disabled={vercelStatus === "checking" || !vercelProject.trim()}
-                    >
-                      {vercelStatus === "checking" ? "Checking…" : "Verify"}
-                    </Button>
-                  </div>
-                  {vercelStatus !== "idle" && (
-                    <p className={`mt-1 text-[11px] ${vercelStatus === "ok" ? "text-success" : vercelStatus === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
-                      {vercelMsg}
-                    </p>
-                  )}
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Leave blank to link later. When the Vercel token is available, the slug is verified before saving.
-                  </p>
-                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
                   <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <Fld label="Plan label" placeholder="Business" value={planLabel} onChange={setPlanLabel} />
-                  <Fld label="Monthly amount" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
+                <div>
+                  <Label className="text-xs font-medium">Hosting plan</Label>
+                  <Select value={HOSTING_PLANS.find((p) => p.name === planLabel)?.id ?? ""} onValueChange={applyPlanId}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Choose a plan…" /></SelectTrigger>
+                    <SelectContent>
+                      {HOSTING_PLANS.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Fld label="Monthly amount (PKR)" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
                   <Fld label="Currency" placeholder="PKR" value={currency} onChange={setCurrency} />
                 </div>
                 <Fld label="Billing start date (optional)" type="date" value={billingStart} onChange={setBillingStart} />
