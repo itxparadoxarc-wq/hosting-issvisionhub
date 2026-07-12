@@ -280,6 +280,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
     setPassword(generatePassword()); setCreatedInfo(null);
     setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
+    setVercelStatus("idle"); setVercelMsg("");
   }
 
   async function submit() {
