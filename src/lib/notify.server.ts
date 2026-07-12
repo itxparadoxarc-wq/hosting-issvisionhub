@@ -28,26 +28,38 @@ function detailBlock(rows: Array<[string, string]>) {
     .join("")}</div>`;
 }
 
-export async function sendResend(to: string | string[], subject: string, html: string): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) { console.warn("[notify] RESEND_API_KEY missing — skipping email"); return; }
+export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string }> {
+  const key = process.env.RESEND_API_KEY_CURRENT || process.env.RESEND_API_KEY_OVERRIDE || process.env.RESEND_API_KEY;
+  if (!key) throw new Error("Resend API key is not configured");
   const recipients = Array.isArray(to) ? to : [to];
   const clean = recipients.filter((e): e is string => typeof e === "string" && e.includes("@"));
-  if (!clean.length) return;
+  if (!clean.length) throw new Error("No valid email recipient was found");
+  const from = process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>";
   try {
+    console.info(`[notify] sending email to ${clean.length} recipient(s): ${subject}`);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
+      },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Billing <security@issvisionhub.online>",
+        from,
         to: clean,
         subject,
         html,
       }),
     });
-    if (!res.ok) console.error("[notify] Resend", res.status, (await res.text()).slice(0, 300));
+    const body = await res.text();
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
+    const parsed = body ? JSON.parse(body) as { id?: string } : {};
+    console.info(`[notify] email accepted by Resend${parsed.id ? ` (${parsed.id})` : ""}`);
+    return { sent: clean.length, id: parsed.id };
   } catch (e) {
     console.error("[notify] Resend threw", (e as Error).message);
+    throw e;
   }
 }
 
@@ -121,4 +133,19 @@ export function emailPaymentSubmittedToAdmin(inv: InvoiceLike, client: ClientLik
 export function emailNewInvoiceToAdmin(inv: InvoiceLike, client: ClientLike) {
   const inner = `<p>An invoice was issued to ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}).</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["For", inv.description ?? "Monthly hosting"]])}`;
   return { subject: `Invoice issued — ${inv.invoice_number} (${money(inv)})`, html: shell("Invoice issued", inner, "Open admin", `${origin()}/admin/invoices`) };
+}
+
+export function emailInvoiceStatusToAdmin(inv: InvoiceLike, client: ClientLike, status: "paid" | "failed" | "cancelled") {
+  const label = status === "paid" ? "marked paid" : status === "failed" ? "marked failed" : "cancelled";
+  const inner = `<p>Invoice <strong>${inv.invoice_number}</strong> for ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}) was ${label}.</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["Status", status]])}`;
+  return { subject: `Invoice ${label} — ${inv.invoice_number}`, html: shell("Invoice status updated", inner, "Open admin", `${origin()}/admin/invoices`) };
+}
+
+export function emailActivationCode(input: { role: "admin" | "client"; email: string; code: string; full_name?: string | null; domain?: string | null }) {
+  const portal = `${origin()}/auth`;
+  const roleLabel = input.role === "admin" ? "administrator" : "client";
+  const rows: Array<[string, string]> = [["Login email", input.email], ["One-time code", input.code]];
+  if (input.domain) rows.push(["Website", input.domain]);
+  const inner = `<p style="margin:0 0 8px;">Hi ${input.full_name ?? "there"}, your ISS VisionHub ${roleLabel} access has been prepared.</p><p style="margin:0 0 8px;">Open the portal, choose <strong>Activate account</strong>, enter this one-time code, then set your own password.</p>${detailBlock(rows)}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">This code can only be used once. If you did not expect this email, please contact ISS VisionHub support.</p>`;
+  return { subject: `Your ISS VisionHub access code`, html: shell("Activate your portal access", inner, "Activate account", portal) };
 }

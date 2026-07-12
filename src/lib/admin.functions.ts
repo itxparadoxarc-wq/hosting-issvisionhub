@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertVercelProjectExists, emailFromDomain, invoiceNumber, requireAdmin, sanitizeDomain, type AuthCtx } from "./admin.server";
+import { emailFromDomain, invoiceNumber, requireAdmin, sanitizeDomain, type AuthCtx } from "./admin.server";
 
 type ProfileRow = {
   id: string;
@@ -76,6 +76,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: {
     domain: string;
+    email?: string;
     password?: string;
     full_name: string;
     company?: string;
@@ -89,6 +90,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
   }) =>
     z.object({
       domain: z.string().min(3),
+      email: z.string().email().optional(),
       password: z.string().min(8).optional(),
       full_name: z.string().min(1),
       company: z.string().optional(),
@@ -106,15 +108,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
     await requireAdmin(ctx);
     const domain = sanitizeDomain(data.domain);
     const suffix = process.env.CLIENT_EMAIL_DOMAIN || "clients.issvisionhub.online";
-    const email = emailFromDomain(domain, suffix);
-
-    // Validate Vercel link BEFORE creating any auth/profile rows so a bad
-    // slug is rejected up front and never persisted on a client profile.
-    let canonicalVercelName: string | null = null;
-    if (data.vercel_project_name && data.vercel_project_name.trim()) {
-      const proj = await assertVercelProjectExists(data.vercel_project_name.trim());
-      canonicalVercelName = proj.name;
-    }
+    const email = data.email?.trim().toLowerCase() || emailFromDomain(domain, suffix);
 
     const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     const bytes = new Uint32Array(12);
@@ -138,7 +132,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
         phone: data.phone ?? null,
         whatsapp: data.whatsapp ?? null,
         client_domain: domain,
-        vercel_project_name: canonicalVercelName,
+        vercel_project_name: null,
         plan_label: data.plan_label ?? null,
         monthly_amount_cents: data.monthly_amount_cents ?? null,
         currency: data.currency ?? "PKR",
@@ -147,6 +141,18 @@ export const createClientAccount = createServerFn({ method: "POST" })
       .select("id, code, role, expires_at")
       .single();
     if (error) throw new Error(error.message);
+    try {
+      const notify = await import("./notify.server");
+      const t = notify.emailActivationCode({ role: "client", email, code: row.code, full_name: data.full_name, domain });
+      await notify.sendResend(email, t.subject, t.html);
+      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (admins.length) {
+        await notify.sendResend(admins, `Client access prepared — ${domain}`, t.html);
+      }
+    } catch (e) {
+      console.error("[createClientAccount] email error", (e as Error).message);
+      throw new Error(`Activation code created, but email delivery failed: ${(e as Error).message}`);
+    }
     return { id: row.id, email, domain, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
@@ -178,6 +184,16 @@ export const createAdminAccount = createServerFn({ method: "POST" })
       .select("id, code, role, expires_at")
       .single();
     if (error) throw new Error(error.message);
+    try {
+      const notify = await import("./notify.server");
+      const t = notify.emailActivationCode({ role: "admin", email: data.email, code: row.code, full_name: data.full_name });
+      await notify.sendResend(data.email, t.subject, t.html);
+      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (admins.length) await notify.sendResend(admins, `Admin access prepared — ${data.email}`, t.html);
+    } catch (e) {
+      console.error("[createAdminAccount] email error", (e as Error).message);
+      throw new Error(`Activation code created, but email delivery failed: ${(e as Error).message}`);
+    }
     return { id: row.id, email: data.email, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
@@ -225,11 +241,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
       patch.client_domain = sanitizeDomain(patch.client_domain);
       if (!patch.client_domain) patch.client_domain = null;
     }
-    // If admin is changing the linked Vercel project, verify it exists first.
-    if (typeof patch.vercel_project_name === "string" && patch.vercel_project_name.trim()) {
-      const proj = await assertVercelProjectExists((patch.vercel_project_name as string).trim());
-      patch.vercel_project_name = proj.name;
-    } else if (patch.vercel_project_name === "") {
+    // Legacy provider field is never shown to clients; keep it nullable only.
+    if (typeof patch.vercel_project_name === "string") {
       patch.vercel_project_name = null;
     }
     const { error } = await ctx.supabase.from("profiles").update(patch as never).eq("id", data.user_id);
@@ -238,7 +251,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
   });
 
 
-/** Admin-only: pre-flight check a Vercel project name from the UI. */
+/** Legacy no-op kept so older bundles do not crash. */
 export const verifyVercelProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { project_name: string }) =>
@@ -246,8 +259,7 @@ export const verifyVercelProject = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAdmin(context as AuthCtx);
-    const proj = await assertVercelProjectExists(data.project_name.trim());
-    return { ok: true as const, id: proj.id, name: proj.name };
+    return { ok: true as const, id: "manual", name: sanitizeDomain(data.project_name.trim()) };
   });
 
 export const setUserActive = createServerFn({ method: "POST" })
@@ -364,7 +376,7 @@ export const createInvoice = createServerFn({ method: "POST" })
       link: "/billing",
     });
 
-    // Branded emails — client + admins
+    // Branded emails — client + admins. Never swallow delivery failures; admins need to know immediately.
     try {
       const notify = await import("./notify.server");
       const client = (clientProfile as { email?: string | null; full_name?: string | null; client_domain?: string | null } | null) ?? {};
@@ -378,7 +390,10 @@ export const createInvoice = createServerFn({ method: "POST" })
         const t = notify.emailNewInvoiceToAdmin(invLike, client);
         await notify.sendResend(admins, t.subject, t.html);
       }
-    } catch (e) { console.error("[createInvoice] email error", (e as Error).message); }
+    } catch (e) {
+      console.error("[createInvoice] email error", (e as Error).message);
+      throw new Error(`Invoice created, but email delivery failed: ${(e as Error).message}`);
+    }
 
     return { id: row.id, invoice_number: row.invoice_number };
   });
@@ -414,7 +429,17 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
                   : null;
           if (t) await notify.sendResend(c.email, t.subject, t.html);
         }
-      } catch (e) { console.error("[setInvoiceStatus] email error", (e as Error).message); }
+        if (data.status === "paid" || data.status === "failed" || data.status === "cancelled") {
+          const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+          if (admins.length) {
+            const adminTemplate = notify.emailInvoiceStatusToAdmin(updated, c, data.status);
+            await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
+          }
+        }
+      } catch (e) {
+        console.error("[setInvoiceStatus] email error", (e as Error).message);
+        throw new Error(`Status updated, but email delivery failed: ${(e as Error).message}`);
+      }
     }
     return { ok: true };
   });
@@ -483,7 +508,10 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
         const t = notify.emailPaymentSubmittedToAdmin(invLike, c);
         await notify.sendResend(adminList, t.subject, t.html);
       }
-    } catch (e) { console.error("[submitPaymentProof] email error", (e as Error).message); }
+    } catch (e) {
+      console.error("[submitPaymentProof] email error", (e as Error).message);
+      throw new Error(`Payment proof saved, but email delivery failed: ${(e as Error).message}`);
+    }
 
     return { ok: true };
   });

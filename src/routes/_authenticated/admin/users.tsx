@@ -268,6 +268,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [domain, setDomain] = useState("");
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
   const [email, setEmail] = useState("");
   const [planLabel, setPlanLabel] = useState("");
   const [monthlyAmount, setMonthlyAmount] = useState("");
@@ -288,7 +289,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   }
 
   function resetForm() {
-    setDomain(""); setFullName(""); setCompany(""); setEmail("");
+    setDomain(""); setFullName(""); setCompany(""); setClientEmail(""); setEmail("");
     setCreatedInfo(null);
     setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
@@ -299,10 +300,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       if (tab === "client") {
-        if (!domain || !fullName) return toast.error("Domain and full name are required");
+        if (!domain || !fullName || !clientEmail) return toast.error("Domain, contact name, and client email are required");
         const amountCents = monthlyAmount ? Math.round(parseFloat(monthlyAmount) * 100) : undefined;
         const res = await createClient({ data: {
-          domain, full_name: fullName,
+          domain, email: clientEmail, full_name: fullName,
           company: company || undefined,
           phone: phone || undefined,
           whatsapp: whatsapp || undefined,
@@ -366,8 +367,9 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                 <Fld label="Client website domain" placeholder="acme.com" value={domain} onChange={setDomain} />
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
-                  <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
+                  <Fld label="Client email" placeholder="owner@acme.com" value={clientEmail} onChange={setClientEmail} type="email" />
                 </div>
+                <Fld label="Website / brand name (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
                   <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
@@ -389,8 +391,8 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                 </div>
                 <Fld label="Billing start date (optional)" type="date" value={billingStart} onChange={setBillingStart} />
                 <p className="text-xs text-muted-foreground">
-                  Login email is generated as{" "}
-                  <span className="font-mono">{domain ? `${domain.replace(/[^a-z0-9.-]/gi,"-").toLowerCase()}@clients.issvisionhub.online` : "…"}</span>
+                  The client will activate and receive invoice emails at{" "}
+                  <span className="font-mono">{clientEmail || "their real email address"}</span>.
                 </p>
               </TabsContent>
               <TabsContent value="admin" className="space-y-3 mt-4">

@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/invoices")({
 type Invoice = Tables<"invoices">;
 type Profile = Pick<Tables<"profiles">, "id" | "full_name" | "client_domain">;
 type Plan = Pick<Tables<"hosting_plans">, "id" | "slug" | "name" | "price_monthly" | "currency">;
+type RoleRow = Pick<Tables<"user_roles">, "user_id" | "role">;
 
 function AdminInvoicesPage() {
   const [rows, setRows] = useState<Invoice[] | null>(null);
@@ -49,11 +50,13 @@ function AdminInvoicesPage() {
   useEffect(() => {
     (async () => {
       await load();
-      const [aps, pls] = await Promise.all([
+      const [aps, roles, pls] = await Promise.all([
         supabase.from("profiles").select("id,full_name,client_domain").order("created_at", { ascending: false }),
+        supabase.from("user_roles").select("user_id,role"),
         supabase.from("hosting_plans").select("id,slug,name,price_monthly,currency").eq("is_active", true).order("sort_order"),
       ]);
-      setAllProfiles(aps.data ?? []);
+      const clientIds = new Set(((roles.data ?? []) as RoleRow[]).filter((r) => r.role === "client").map((r) => r.user_id));
+      setAllProfiles((aps.data ?? []).filter((p) => clientIds.has(p.id)));
       setPlans(pls.data ?? []);
     })();
   }, []);
@@ -88,9 +91,9 @@ function AdminInvoicesPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile icon={DollarSign} label="Total revenue" value={stats ? `$${stats.total.toFixed(2)}` : "—"} tone="primary" />
+        <StatTile icon={DollarSign} label="Total revenue" value={stats ? `PKR ${stats.total.toLocaleString()}` : "—"} tone="primary" />
         <StatTile icon={CheckCircle2} label="Paid invoices" value={stats ? String(stats.count) : "—"} tone="success" />
-        <StatTile icon={TrendingUp} label="Outstanding" value={stats ? `$${stats.pending.toFixed(2)}` : "—"} tone="warning" />
+        <StatTile icon={TrendingUp} label="Outstanding" value={stats ? `PKR ${stats.pending.toLocaleString()}` : "—"} tone="warning" />
       </div>
 
       <Card className="border-border bg-card shadow-card overflow-hidden">
