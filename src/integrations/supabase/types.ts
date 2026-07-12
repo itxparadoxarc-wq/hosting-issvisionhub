@@ -243,48 +243,63 @@ export type Database = {
       hosting_plans: {
         Row: {
           bandwidth_gb: number
+          cadence: string
           cpu_cores: number
           created_at: string
           currency: string
           description: string | null
+          features: Json
+          highlight: boolean
           id: string
           is_active: boolean
           name: string
+          price_label: string | null
           price_monthly: number
           ram_mb: number
           slug: string
           sort_order: number
           storage_gb: number
+          tagline: string | null
         }
         Insert: {
           bandwidth_gb?: number
+          cadence?: string
           cpu_cores?: number
           created_at?: string
           currency?: string
           description?: string | null
+          features?: Json
+          highlight?: boolean
           id?: string
           is_active?: boolean
           name: string
+          price_label?: string | null
           price_monthly?: number
           ram_mb?: number
           slug: string
           sort_order?: number
           storage_gb?: number
+          tagline?: string | null
         }
         Update: {
           bandwidth_gb?: number
+          cadence?: string
           cpu_cores?: number
           created_at?: string
           currency?: string
           description?: string | null
+          features?: Json
+          highlight?: boolean
           id?: string
           is_active?: boolean
           name?: string
+          price_label?: string | null
           price_monthly?: number
           ram_mb?: number
           slug?: string
           sort_order?: number
           storage_gb?: number
+          tagline?: string | null
         }
         Relationships: []
       }
