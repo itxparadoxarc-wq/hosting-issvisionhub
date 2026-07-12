@@ -59,6 +59,8 @@ export const listAllUsers = createServerFn({ method: "GET" })
           card_last4: p.card_last4,
           card_brand: p.card_brand,
           is_active: p.is_active,
+          phone: p.phone,
+          whatsapp: (p as { whatsapp?: string | null }).whatsapp ?? null,
           role,
           created_at: p.created_at,
           last_sign_in_at: a?.last_sign_in_at ?? null,
