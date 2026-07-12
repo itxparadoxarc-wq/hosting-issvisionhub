@@ -6,7 +6,7 @@ export function Logo({ collapsed = false }: { collapsed?: boolean }) {
       <div className="relative flex h-10 w-10 items-center justify-center rounded-lg">
         <img
           src={logoUrl}
-          alt="ISS Vision Hub"
+          alt="ISS VisionHub"
           className="h-10 w-10 object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.35)]"
         />
       </div>

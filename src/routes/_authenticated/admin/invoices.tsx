@@ -21,7 +21,7 @@ import { Receipt, TrendingUp, DollarSign, CheckCircle2, Plus, MoreVertical } fro
 import type { Tables } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/admin/invoices")({
-  head: () => ({ meta: [{ title: "Revenue — Admin — ISS Vision Hub" }] }),
+  head: () => ({ meta: [{ title: "Revenue — Admin — ISS VisionHub" }] }),
   component: AdminInvoicesPage,
 });
 

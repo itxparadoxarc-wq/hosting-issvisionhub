@@ -18,7 +18,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { ContactCard, WhatsAppFab } from "@/components/contact/ContactCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — ISS Vision Hub Portal" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — ISS VisionHub Portal" }] }),
   component: DashboardPage,
 });
 
@@ -97,7 +97,7 @@ function DashboardPage() {
               Welcome back, <span className="text-gradient-brand">{name}</span>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Real-time status of your managed hosting with ISS Vision Hub.
+              Real-time status of your managed hosting with ISS VisionHub.
             </p>
           </div>
           {primaryDomain !== "—" && (
@@ -178,7 +178,7 @@ function DashboardPage() {
                   <Badge className="bg-success/15 text-success border-success/30">Managed</Badge>
                 </div>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  {project?.framework ?? "Web app"} · Hosted by ISS Vision Hub
+                  {project?.framework ?? "Web app"} · Hosted by ISS VisionHub
                 </p>
               </div>
             </div>
@@ -229,10 +229,10 @@ function DashboardPage() {
       <ContactCard
         title="Need a hand with your site?"
         subject={`Hosting support — ${profile?.client_domain ?? profile?.vercel_project_name ?? "my site"}`}
-        prefill={`Hi ISS Vision Hub, I need help with ${profile?.client_domain ?? "my hosting"}.`}
+        prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`}
       />
 
-      <WhatsAppFab prefill={`Hi ISS Vision Hub, I need help with ${profile?.client_domain ?? "my hosting"}.`} />
+      <WhatsAppFab prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`} />
     </div>
   );
 }

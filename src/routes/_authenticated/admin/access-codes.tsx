@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { listAccessCodes, createAccessCode, deleteAccessCode } from "@/lib/access-codes.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/access-codes")({
-  head: () => ({ meta: [{ title: "Access codes — Admin — ISS Vision Hub" }] }),
+  head: () => ({ meta: [{ title: "Access codes — Admin — ISS VisionHub" }] }),
   component: AccessCodesPage,
 });
 
