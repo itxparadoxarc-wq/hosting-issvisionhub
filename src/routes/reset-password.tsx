@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/Logo";
 import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Reset password — ISS Vision Hub" }] }),
+  head: () => ({ meta: [{ title: "Reset password — ISS VisionHub" }] }),
   component: ResetPasswordPage,
 });
 

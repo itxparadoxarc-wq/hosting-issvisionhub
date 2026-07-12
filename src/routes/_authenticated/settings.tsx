@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — ISS Vision Hub Portal" }] }),
+  head: () => ({ meta: [{ title: "Settings — ISS VisionHub Portal" }] }),
   component: SettingsPage,
 });
 
@@ -116,7 +116,7 @@ function SettingsPage() {
                 <Field icon={Phone} label="Phone">
                   <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+92 300 123 4567" />
                 </Field>
-                <Field icon={MessageCircle} label="WhatsApp (for ISS Vision Hub team)">
+                <Field icon={MessageCircle} label="WhatsApp (for ISS VisionHub team)">
                   <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+92 300 123 4567" />
                 </Field>
                 <Field icon={Globe2} label="Timezone">

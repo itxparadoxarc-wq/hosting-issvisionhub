@@ -1,5 +1,5 @@
 /**
- * ISS Vision Hub official contact channels.
+ * ISS VisionHub official contact channels.
  * Sourced from https://issvisionhub.online/contact.
  */
 export const CONTACT = {
@@ -29,9 +29,9 @@ export function waLink(raw: string | null | undefined, message?: string): string
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
-/** Default WhatsApp link to ISS Vision Hub support. */
+/** Default WhatsApp link to ISS VisionHub support. */
 export function supportWaLink(message?: string): string {
-  return waLink(CONTACT.whatsappDigits, message ?? "Hi ISS Vision Hub! I need help with my hosting.")!;
+  return waLink(CONTACT.whatsappDigits, message ?? "Hi ISS VisionHub! I need help with my hosting.")!;
 }
 
 export function mailtoLink(subject?: string, body?: string): string {
