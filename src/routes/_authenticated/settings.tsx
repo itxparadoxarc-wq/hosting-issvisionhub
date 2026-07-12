@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { User as UserIcon, Save, Mail, Building2, Phone, Globe2, KeyRound, ShieldCheck, Palette } from "lucide-react";
+import { User as UserIcon, Save, Mail, Building2, Phone, Globe2, KeyRound, ShieldCheck, Palette, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
