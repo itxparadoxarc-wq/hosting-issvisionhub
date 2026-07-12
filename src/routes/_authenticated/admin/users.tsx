@@ -357,7 +357,32 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
-                <Fld label="Vercel project name" placeholder="acme-site" value={vercelProject} onChange={setVercelProject} />
+                <div>
+                  <Label className="text-xs font-medium">Vercel project name</Label>
+                  <div className="mt-1 flex gap-2">
+                    <Input
+                      value={vercelProject}
+                      onChange={(e) => { setVercelProject(e.target.value); setVercelStatus("idle"); setVercelMsg(""); }}
+                      placeholder="acme-site (exact slug from Vercel → Project Settings)"
+                      className="font-mono"
+                    />
+                    <Button
+                      type="button" variant="outline" onClick={runVerifyVercel}
+                      disabled={vercelStatus === "checking" || !vercelProject.trim()}
+                    >
+                      {vercelStatus === "checking" ? "Checking…" : "Verify"}
+                    </Button>
+                  </div>
+                  {vercelStatus !== "idle" && (
+                    <p className={`mt-1 text-[11px] ${vercelStatus === "ok" ? "text-success" : vercelStatus === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
+                      {vercelMsg}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Leave blank to link later. If set, the project must exist in your connected Vercel account —
+                    invalid slugs are rejected on save.
+                  </p>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
                   <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
