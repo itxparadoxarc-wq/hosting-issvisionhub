@@ -411,6 +411,7 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
     await requireAdmin(ctx);
     const { data: updated, error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id).select("*").maybeSingle();
     if (error) throw new Error(error.message);
+    const emailReceipts: Array<{ kind: "client" | "admin"; id?: string; recipients: string[] }> = [];
     if (updated) {
       const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", updated.user_id).maybeSingle();
       // In-app notification for client
@@ -422,7 +423,6 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
         body: `${updated.currency} ${Number(updated.amount).toLocaleString()}`,
         link: "/billing",
       });
-      const emailReceipts: Array<{ kind: "client" | "admin"; id?: string; recipients: string[] }> = [];
       try {
         const notify = await import("./notify.server");
         const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
@@ -449,7 +449,7 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
         throw new Error(`Status updated, but email delivery failed: ${(e as Error).message}`);
       }
     }
-    return { ok: true };
+    return { ok: true, emailReceipts };
   });
 
 export const deleteInvoice = createServerFn({ method: "POST" })
