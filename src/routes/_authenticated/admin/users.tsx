@@ -436,7 +436,7 @@ function CredLine({ label, value, mono }: { label: string; value: string; mono?:
   );
 }
 
-type UpdateFn = (args: { data: Record<string, unknown> }) => Promise<unknown>;
+type UpdateFn = ReturnType<typeof useServerFn<typeof updateClientBilling>>;
 
 function ChangePlanDialog({
   open, onOpenChange, row, onSaved, update,
