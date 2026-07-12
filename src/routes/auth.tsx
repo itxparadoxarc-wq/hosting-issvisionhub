@@ -134,13 +134,16 @@ function AuthPage() {
     const email = String(fd.get("email") || "");
     if (!z.string().email().safeParse(email).success) return toast.error("Enter a valid email");
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    }).catch((err) => ({ data: null, error: err }));
-    setLoading(false);
-    if (error) return toast.error(authErrorMessage(error, "Password reset failed."));
-    toast.success("Reset link sent — check your inbox.");
-    setTab("signin");
+    try {
+      const { requestPasswordReset } = await import("@/lib/password-reset.functions");
+      await requestPasswordReset({ data: { email, origin: window.location.origin } });
+      toast.success("If that email exists, a branded reset link is on its way.");
+      setTab("signin");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Password reset failed.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
