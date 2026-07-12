@@ -1,7 +1,7 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound, Wallet,
+  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound, Wallet, Package,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
