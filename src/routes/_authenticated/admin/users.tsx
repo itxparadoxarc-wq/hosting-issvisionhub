@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail,
+  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
 } from "lucide-react";
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  resetUserPassword, deleteUserAccount, verifyVercelProject,
+  resetUserPassword, deleteUserAccount, verifyVercelProject, updateClientBilling,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
