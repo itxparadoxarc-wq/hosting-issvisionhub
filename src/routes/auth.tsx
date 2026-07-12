@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
+import { resolveLandingRoute } from "@/lib/landing-route";
 import { Loader2, ArrowRight, ShieldCheck, Zap, Globe, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
