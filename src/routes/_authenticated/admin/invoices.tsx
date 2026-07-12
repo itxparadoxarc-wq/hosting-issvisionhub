@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/admin/invoices")({
 
 type Invoice = Tables<"invoices">;
 type Profile = Pick<Tables<"profiles">, "id" | "full_name" | "client_domain">;
-type Plan = Pick<Tables<"hosting_plans">, "id" | "slug" | "name" | "price_monthly">;
+type Plan = Pick<Tables<"hosting_plans">, "id" | "slug" | "name" | "price_monthly" | "currency">;
 
 function AdminInvoicesPage() {
   const [rows, setRows] = useState<Invoice[] | null>(null);
@@ -51,7 +51,7 @@ function AdminInvoicesPage() {
       await load();
       const [aps, pls] = await Promise.all([
         supabase.from("profiles").select("id,full_name,client_domain").order("created_at", { ascending: false }),
-        supabase.from("hosting_plans").select("id,slug,name,price_monthly").eq("is_active", true).order("sort_order"),
+        supabase.from("hosting_plans").select("id,slug,name,price_monthly,currency").eq("is_active", true).order("sort_order"),
       ]);
       setAllProfiles(aps.data ?? []);
       setPlans(pls.data ?? []);
@@ -205,7 +205,7 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
   const [userId, setUserId] = useState<string>("");
   const [planSlug, setPlanSlug] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
-  const [currency, setCurrency] = useState<string>("USD");
+  const [currency, setCurrency] = useState<string>("PKR");
   const [description, setDescription] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
   const [saving, setSaving] = useState(false);
@@ -214,7 +214,11 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
   useEffect(() => {
     if (planSlug) {
       const p = plans.find((x) => x.slug === planSlug);
-      if (p) { setAmount(String(p.price_monthly)); setDescription(`${p.name} plan — monthly subscription`); }
+      if (p) {
+        setAmount(String(p.price_monthly));
+        setCurrency(p.currency ?? "PKR");
+        setDescription(`${p.name} plan — monthly subscription`);
+      }
     }
   }, [planSlug, plans]);
 
@@ -263,7 +267,7 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
             <select className="w-full mt-1 h-10 rounded-md border border-border bg-background px-3 text-sm"
                     value={planSlug} onChange={(e) => setPlanSlug(e.target.value)}>
               <option value="">Custom (no plan)</option>
-              {plans.map((p) => <option key={p.id} value={p.slug}>{p.name} — ${p.price_monthly}/mo</option>)}
+              {plans.map((p) => <option key={p.id} value={p.slug}>{p.name} — {p.currency ?? "PKR"} {Number(p.price_monthly).toLocaleString()}{Number(p.price_monthly) > 0 ? "/mo" : ""}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-3 gap-3">

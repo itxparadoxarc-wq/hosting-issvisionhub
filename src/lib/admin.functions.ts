@@ -331,18 +331,59 @@ export const createInvoice = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
+    const currency = data.currency ?? "PKR";
     const { data: row, error } = await ctx.supabase
       .from("invoices")
       .insert({
         user_id: data.user_id,
         invoice_number: invoiceNumber(),
         amount: data.amount,
-        currency: data.currency ?? "PKR",
+        currency,
         description: data.description ?? null,
         due_date: data.due_date ?? null,
         status: "pending",
       }).select().single();
     if (error) throw new Error(error.message);
+
+    // Fetch the client so we can notify + email them.
+    const { data: clientProfile } = await ctx.supabase
+      .from("profiles")
+      .select("id,email,full_name,client_domain")
+      .eq("id", data.user_id)
+      .maybeSingle();
+
+    const amountLabel = `${currency} ${Number(data.amount).toLocaleString()}`;
+    const dueLabel = data.due_date ? new Date(data.due_date).toLocaleDateString() : null;
+
+    // In-app notification (RLS allows admin to insert for any user).
+    await ctx.supabase.from("notifications").insert({
+      user_id: data.user_id,
+      type: "invoice",
+      title: `New invoice — ${amountLabel}`,
+      body: `${data.description ?? "Monthly hosting"}${dueLabel ? ` · Due ${dueLabel}` : ""}. Invoice ${row.invoice_number}.`,
+      link: "/billing",
+    });
+
+    // Branded email via Resend — fire and forget so failures don't block invoice creation.
+    const resendKey = process.env.RESEND_API_KEY;
+    const clientEmail = (clientProfile as { email?: string | null } | null)?.email ?? null;
+    if (resendKey && clientEmail) {
+      const siteOrigin = process.env.PUBLIC_APP_URL || "https://hosting.issvisionhub.online";
+      const html = `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;"><div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div><div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 12px;color:#F8FAFC;">New invoice ready</h1><p style="font-size:15px;line-height:1.6;color:#CBD5E1;margin:0 0 16px;">Hi ${clientProfile?.full_name ?? "there"}, your latest hosting invoice is ready.</p><div style="background:#050B1F;border:1px solid #1E293B;border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#E6EEF8;"><div><span style="color:#64748B;">Invoice:</span> ${row.invoice_number}</div><div style="margin-top:6px;"><span style="color:#64748B;">Amount:</span> ${amountLabel}</div>${dueLabel ? `<div style="margin-top:6px;"><span style="color:#64748B;">Due:</span> ${dueLabel}</div>` : ""}${data.description ? `<div style="margin-top:6px;"><span style="color:#64748B;">For:</span> ${data.description}</div>` : ""}</div><div style="margin-top:24px;"><a href="${siteOrigin}/billing" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">View & pay invoice</a></div><p style="margin-top:20px;font-size:13px;color:#94A3B8;">Bank / JazzCash / Easypaisa details are shown in your portal. After payment, submit the transaction reference so we can confirm it quickly.</p></div><p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p></div></body></html>`;
+      try {
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Billing <security@issvisionhub.online>",
+            to: [clientEmail],
+            subject: `New invoice ${row.invoice_number} — ${amountLabel}`,
+            html,
+          }),
+        });
+      } catch { /* swallow email errors */ }
+    }
+
     return { id: row.id, invoice_number: row.invoice_number };
   });
 
@@ -367,5 +408,45 @@ export const deleteInvoice = createServerFn({ method: "POST" })
     await requireAdmin(ctx);
     const { error } = await ctx.supabase.from("invoices").delete().eq("id", data.invoice_id);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/* Client submits payment proof for their own invoice. */
+export const submitPaymentProof = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { invoice_id: string; payment_method: string; payment_reference: string; note?: string }) =>
+    z.object({
+      invoice_id: z.string().uuid(),
+      payment_method: z.string().min(2).max(60),
+      payment_reference: z.string().min(2).max(120),
+      note: z.string().max(500).optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthCtx;
+    const { data: inv, error: fErr } = await ctx.supabase
+      .from("invoices").select("id,user_id,invoice_number,amount,currency,description")
+      .eq("id", data.invoice_id).maybeSingle();
+    if (fErr || !inv) throw new Error("Invoice not found");
+    if (inv.user_id !== ctx.userId) throw new Error("Forbidden");
+
+    const { error } = await ctx.supabase.from("invoices").update({
+      status: "submitted",
+      payment_method: data.payment_method,
+      payment_reference: data.payment_reference,
+    }).eq("id", data.invoice_id);
+    if (error) throw new Error(error.message);
+
+    // Notify all admins
+    const { data: admins } = await ctx.supabase.from("user_roles").select("user_id").eq("role", "admin");
+    if (admins?.length) {
+      await ctx.supabase.from("notifications").insert(admins.map((a: { user_id: string }) => ({
+        user_id: a.user_id,
+        type: "payment_submitted",
+        title: `Payment submitted — ${inv.invoice_number}`,
+        body: `${data.payment_method} · Ref ${data.payment_reference}${data.note ? ` — ${data.note}` : ""}`,
+        link: "/admin/invoices",
+      })));
+    }
     return { ok: true };
   });
