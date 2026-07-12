@@ -32,6 +32,11 @@ type VercelDomainsResp = { domains?: Array<{ name: string; verified?: boolean }>
 function DashboardPage() {
   const { user } = Route.useRouteContext() as { user?: { email?: string | null; user_metadata?: { full_name?: string } } };
   const name = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
+  const navigate = useNavigate();
+  const { isAdmin, loading: roleLoading } = useRole();
+  useEffect(() => {
+    if (!roleLoading && isAdmin) navigate({ to: "/admin", replace: true });
+  }, [isAdmin, roleLoading, navigate]);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
