@@ -87,27 +87,11 @@ export const sendResendTestEmail = createServerFn({ method: "POST" })
     if (profileError) throw new Error(profileError.message);
     const to = (profile as { email?: string | null; full_name?: string | null } | null)?.email || process.env.DEFAULT_ADMIN_EMAIL;
     if (!to) throw new Error("No admin email is available for the test.");
-    const key = process.env.RESEND_API_KEY_CURRENT || process.env.RESEND_API_KEY_OVERRIDE || process.env.RESEND_API_KEY;
-    if (!key) throw new Error("RESEND_API_KEY not configured");
     const name = (profile as { email?: string | null; full_name?: string | null } | null)?.full_name || "Admin";
-    const html = `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;"><div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div><div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 16px;color:#F8FAFC;">Resend email test successful</h1><div style="font-size:15px;line-height:1.6;color:#CBD5E1;"><p>Hi ${name}, ISS VisionHub can now send branded emails through Resend.</p><p>Invoice, payment-submitted, and payment-status emails will use the same sender.</p></div></div><p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p></div></body></html>`;
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "User-Agent": "ISSVisionHub/1.0 (+https://issvisionhub.online)",
-      },
-      body: JSON.stringify({
-        from: SECURITY_FROM,
-        to: [to],
-        subject: "ISS VisionHub email test",
-        html,
-        reply_to: "support@issvisionhub.online",
-      }),
-    });
-    const body = await res.text();
-    if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
-    return body ? JSON.parse(body) as { id?: string } : { id: undefined };
+    const notify = await import("./notify.server");
+    const inner = `<p style="margin:0 0 10px;">Hi ${name}, ISS VisionHub can now send branded emails through Resend.</p><p style="margin:0;">Invoice, payment-submitted, and payment-status emails will use this same sender and styling.</p>`;
+    const html = notify.brandedShell("Resend email test successful", inner, "Open portal", "https://hosting.issvisionhub.online/admin");
+    const sent = await notify.sendResend(to, "ISS VisionHub email test", html);
+    return { id: sent.id };
   });
+
