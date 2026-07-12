@@ -35,6 +35,7 @@ const adminGroups: { label: string; items: Item[] }[] = [
       { title: "Clients", url: "/admin/users", icon: Users },
       { title: "Access codes", url: "/admin/access-codes", icon: KeyRound },
       { title: "Plan requests", url: "/admin/plan-requests", icon: Inbox },
+      { title: "Plans", url: "/admin/plans", icon: Package },
       { title: "Invoices", url: "/admin/invoices", icon: Receipt },
       { title: "Payment methods", url: "/admin/payment-methods", icon: Wallet },
     ],
