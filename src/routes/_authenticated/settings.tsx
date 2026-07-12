@@ -59,8 +59,8 @@ function SettingsPage() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) { setSaving(false); return; }
     const { error } = await supabase.from("profiles").update({
-      full_name: fullName, company, phone, timezone,
-    }).eq("id", data.user.id);
+      full_name: fullName, company, phone, whatsapp, timezone,
+    } as never).eq("id", data.user.id);
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Profile saved");
