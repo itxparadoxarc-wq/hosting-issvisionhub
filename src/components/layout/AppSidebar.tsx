@@ -1,4 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound,
 } from "lucide-react";
