@@ -77,7 +77,17 @@ function PlanRequestsPage() {
                   </div>
                   {r.message && <p className="mt-2 text-sm text-muted-foreground">{r.message}</p>}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="outline">
+                    <a href={mailtoLink(`ISS VisionHub — ${r.plan} plan`, `Hi ${r.full_name},\n\nThanks for your interest in our ${r.plan} plan.`)}>
+                      <Mail className="h-4 w-4 mr-1" /> Email
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10">
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${r.full_name}, ISS VisionHub here about your ${r.plan} plan request.`)}`} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
+                    </a>
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => markStatus(r.id, "contacted")}>Mark contacted</Button>
                   <Button size="sm" variant="outline" onClick={() => markStatus(r.id, "converted")}>
                     <CheckCircle2 className="h-4 w-4 mr-1" /> Converted
