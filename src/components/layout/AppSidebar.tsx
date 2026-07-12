@@ -50,7 +50,7 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const navigate = useNavigate();
-  const { isAdmin } = useRole();
+  const { isAdmin, loading } = useRole();
   const queryClient = useQueryClient();
 
   const isActive = (url: string) => pathname === url;
@@ -64,7 +64,7 @@ export function AppSidebar() {
   }
 
   // Panels are strictly separate — admins see only admin nav, clients see only client nav.
-  const groups = isAdmin ? adminGroups : clientGroups;
+  const groups = loading ? [] : isAdmin ? adminGroups : clientGroups;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">

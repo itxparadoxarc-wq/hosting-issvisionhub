@@ -15,7 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 export function TopBar({ children, user }: { children?: ReactNode; user?: User }) {
   const email = user?.email ?? "";
-  const { role } = useRole();
+  const { role, loading } = useRole();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const initials = (email || "?").slice(0, 2).toUpperCase();
@@ -42,7 +42,7 @@ export function TopBar({ children, user }: { children?: ReactNode; user?: User }
               <div className="flex flex-col leading-tight text-left">
                 <span className="text-xs font-medium max-w-[160px] truncate">{email || "Signed in"}</span>
                 <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase tracking-wider border-primary/30 text-primary w-fit">
-                  {role ?? "…"}
+                  {loading ? "…" : role ?? "client"}
                 </Badge>
               </div>
             </button>

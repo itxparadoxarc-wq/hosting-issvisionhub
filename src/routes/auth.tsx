@@ -34,12 +34,20 @@ const signUpSchema = z.object({
 type Tab = "signin" | "signup" | "forgot";
 
 function authErrorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (typeof error === "string" && error.trim()) return error;
   if (error instanceof Error && error.message.trim()) return error.message;
   if (typeof error === "object" && error !== null && "message" in error) {
     const message = String((error as { message?: unknown }).message ?? "").trim();
     if (message) return message;
   }
-  if (typeof error === "string" && error.trim()) return error;
+  if (typeof error === "object" && error !== null && "error_description" in error) {
+    const message = String((error as { error_description?: unknown }).error_description ?? "").trim();
+    if (message) return message;
+  }
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code ?? "").trim();
+    if (code) return `Authentication error: ${code}`;
+  }
   return fallback;
 }
 
@@ -66,7 +74,9 @@ function AuthPage() {
     const parsed = signInSchema.safeParse({ email: fd.get("email"), password: fd.get("password") });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    const { error } = await supabase.auth
+      .signInWithPassword(parsed.data)
+      .catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
     toast.success("Welcome back");
@@ -94,14 +104,15 @@ function AuthPage() {
           access_code: parsed.data.code.trim().toUpperCase(),
         },
       },
-    });
+    }).catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) {
-      const msg = error.message.toLowerCase();
+      const message = authErrorMessage(error, "Account activation failed.");
+      const msg = message.toLowerCase();
       if (msg.includes("access code") || msg.includes("required")) {
         return toast.error("Invalid, expired or already-used access code.");
       }
-      return toast.error(authErrorMessage(error, "Account activation failed."));
+      return toast.error(message);
     }
     // Try to sign in immediately (works when email confirmation is disabled)
     const { error: signInErr } = await supabase.auth.signInWithPassword({
@@ -124,7 +135,7 @@ function AuthPage() {
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
-    });
+    }).catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Password reset failed."));
     toast.success("Reset link sent — check your inbox.");

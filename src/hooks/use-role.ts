@@ -52,6 +52,16 @@ export function useRole(): { role: AppRole; loading: boolean; isAdmin: boolean }
           setRole(null);
           setLoading(event !== "SIGNED_OUT");
         }
+        if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+          void getRoleOnce().then((nextRole) => {
+            if (alive) {
+              setRole(nextRole);
+              setLoading(false);
+            }
+          }).catch(() => {
+            if (alive) setLoading(false);
+          });
+        }
       }
     });
     getRoleOnce().then((nextRole) => {
