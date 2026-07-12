@@ -19,7 +19,7 @@ import {
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  resetUserPassword, deleteUserAccount,
+  resetUserPassword, deleteUserAccount, verifyVercelProject,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
