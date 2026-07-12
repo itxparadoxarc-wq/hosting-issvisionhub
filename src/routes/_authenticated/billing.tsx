@@ -67,6 +67,24 @@ function BillingPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {pastDue.length > 0 && (
+        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+          <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+          <div className="flex-1 text-sm">
+            <div className="font-semibold text-destructive">
+              {pastDue.length} invoice{pastDue.length > 1 ? "s" : ""} past due
+            </div>
+            <div className="text-destructive/80 mt-0.5">
+              Please settle outstanding invoices to keep your hosting active. Contact us on WhatsApp if you need help.
+            </div>
+          </div>
+          <a href={supportWaLink("Hi ISS VisionHub, I need help settling an overdue invoice.")}
+             target="_blank" rel="noopener noreferrer"
+             className="inline-flex items-center gap-2 rounded-lg bg-destructive px-3 py-2 text-xs font-semibold text-destructive-foreground hover:opacity-90">
+            <MessageCircle className="h-4 w-4" /> WhatsApp us
+          </a>
+        </div>
+      )}
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-surface p-6 sm:p-8 shadow-elevated">
         <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: "var(--gradient-glow)" }} />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
