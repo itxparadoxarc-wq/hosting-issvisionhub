@@ -131,6 +131,15 @@ export const createClientAccount = createServerFn({ method: "POST" })
     const domain = sanitizeDomain(data.domain);
     const suffix = process.env.CLIENT_EMAIL_DOMAIN || "clients.issvisionhub.online";
     const email = emailFromDomain(domain, suffix);
+
+    // Validate Vercel link BEFORE creating any auth/profile rows so a bad
+    // slug is rejected up front and never persisted on a client profile.
+    let canonicalVercelName: string | null = null;
+    if (data.vercel_project_name && data.vercel_project_name.trim()) {
+      const proj = await assertVercelProjectExists(data.vercel_project_name.trim());
+      canonicalVercelName = proj.name;
+    }
+
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email,
       password: data.password,
@@ -138,11 +147,10 @@ export const createClientAccount = createServerFn({ method: "POST" })
       user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client", admin_provisioned: true },
     });
     if (error) throw new Error(error.message);
-    // Fill in extra billing/vercel/contact fields on the profile row (created by trigger).
     await supabaseAdmin.from("profiles").update({
       phone: data.phone ?? null,
       whatsapp: data.whatsapp ?? null,
-      vercel_project_name: data.vercel_project_name ?? null,
+      vercel_project_name: canonicalVercelName,
       plan_label: data.plan_label ?? null,
       monthly_amount_cents: data.monthly_amount_cents ?? null,
       currency: data.currency ?? "PKR",
