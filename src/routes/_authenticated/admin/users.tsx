@@ -187,7 +187,7 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
         <div className="flex items-center justify-end gap-1">
           {(row as { whatsapp?: string | null }).whatsapp && (
             <a
-              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS VisionHub 👋`)}
+              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS VisionHub 👋`) ?? "#"}
               target="_blank" rel="noopener noreferrer"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-400 hover:bg-emerald-500/10"
               title="Message on WhatsApp"
