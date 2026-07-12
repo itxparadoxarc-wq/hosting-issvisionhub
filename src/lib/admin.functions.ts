@@ -414,6 +414,34 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
     return { ok: true, emailReceipts };
   });
 
+export const resendInvoiceEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { invoice_id: string }) => z.object({ invoice_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const { data: invoice, error } = await ctx.supabase
+      .from("invoices")
+      .select("id,user_id,invoice_number,amount,currency,description,due_date,payment_method,payment_reference,status")
+      .eq("id", data.invoice_id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!invoice) throw new Error("Invoice not found");
+    try {
+      const { sendInvoiceCreatedEmails, sendInvoiceStatusEmails, sendPaymentSubmittedEmails } = await import("./billing-email.server");
+      const status = (invoice as { status?: string }).status;
+      const emailReceipts = status === "paid" || status === "failed" || status === "cancelled"
+        ? await sendInvoiceStatusEmails(ctx, invoice, status)
+        : status === "submitted"
+          ? await sendPaymentSubmittedEmails(ctx, invoice)
+          : await sendInvoiceCreatedEmails(ctx, invoice);
+      return { ok: true, emailReceipts };
+    } catch (e) {
+      console.error("[resendInvoiceEmail] email error", (e as Error).message);
+      throw new Error(`Email delivery failed: ${(e as Error).message}`);
+    }
+  });
+
 export const deleteInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { invoice_id: string }) => z.object({ invoice_id: z.string().uuid() }).parse(d))
