@@ -80,6 +80,8 @@ function DashboardPage() {
     ? Math.round((deployments.filter((d) => d.readyState === "READY" || d.state === "READY").length / deployments.length) * 100)
     : null;
 
+  if (roleLoading || isAdmin) return null;
+
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-surface p-6 sm:p-8 shadow-card">
