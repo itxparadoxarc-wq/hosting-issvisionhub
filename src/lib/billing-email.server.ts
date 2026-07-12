@@ -40,13 +40,14 @@ async function getClient(ctx: AuthCtx, userId: string): Promise<ClientEmailRow> 
 }
 
 async function logEmailActivity(ctx: AuthCtx, action: string, invoiceId: string | undefined, receipts: EmailReceipt[]) {
-  await ctx.supabase.from("activity_logs").insert({
+  const { error } = await ctx.supabase.from("activity_logs").insert({
     user_id: ctx.userId,
     action,
     entity: "invoice_email",
     entity_id: invoiceId ?? null,
     metadata: { receipts },
   });
+  if (error) console.error("[billing-email] activity log failed", error.message);
 }
 
 export async function sendInvoiceCreatedEmails(ctx: AuthCtx, invoice: InvoiceEmailRow): Promise<EmailReceipt[]> {
