@@ -205,7 +205,7 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
   const [userId, setUserId] = useState<string>("");
   const [planSlug, setPlanSlug] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
-  const [currency, setCurrency] = useState<string>("USD");
+  const [currency, setCurrency] = useState<string>("PKR");
   const [description, setDescription] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
   const [saving, setSaving] = useState(false);
@@ -214,7 +214,11 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
   useEffect(() => {
     if (planSlug) {
       const p = plans.find((x) => x.slug === planSlug);
-      if (p) { setAmount(String(p.price_monthly)); setDescription(`${p.name} plan — monthly subscription`); }
+      if (p) {
+        setAmount(String(p.price_monthly));
+        setCurrency(p.currency ?? "PKR");
+        setDescription(`${p.name} plan — monthly subscription`);
+      }
     }
   }, [planSlug, plans]);
 
