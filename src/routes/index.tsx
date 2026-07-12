@@ -163,11 +163,16 @@ function LandingPage() {
       <footer className="relative z-10 border-t border-border bg-background/60 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-muted-foreground sm:flex-row">
           <div className="flex items-center gap-2"><Logo /></div>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href={`https://wa.me/${CONTACT.whatsappDigits}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp {CONTACT.whatsappNumber}</a>
+            <a href={mailtoLink()} className="hover:text-foreground">{CONTACT.email}</a>
+          </div>
           <div>© {new Date().getFullYear()} ISS VisionHub · Turning Vision into Success</div>
         </div>
       </footer>
 
       <RequestPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
+      <WhatsAppFab prefill="Hi ISS VisionHub! I'd like to learn about your hosting plans." />
       <Zap className="hidden" />
     </div>
   );
