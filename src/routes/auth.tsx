@@ -39,9 +39,11 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
-    });
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (data.session) navigate({ to: "/dashboard", replace: true });
+      })
+      .catch(() => { /* ignore — user simply isn't signed in */ });
   }, [navigate]);
 
   async function onSignIn(e: React.FormEvent<HTMLFormElement>) {
