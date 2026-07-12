@@ -435,3 +435,124 @@ function CredLine({ label, value, mono }: { label: string; value: string; mono?:
     </div>
   );
 }
+
+type UpdateFn = (args: { data: Record<string, unknown> }) => Promise<unknown>;
+
+function ChangePlanDialog({
+  open, onOpenChange, row, onSaved, update,
+}: { open: boolean; onOpenChange: (o: boolean) => void; row: Row; onSaved: () => void; update: UpdateFn }) {
+  const current = HOSTING_PLANS.find((p) => p.name === row.plan_label)?.id ?? "";
+  const [planId, setPlanId] = useState<string>(current);
+  const [amount, setAmount] = useState<string>(
+    row.monthly_amount_cents != null ? String(row.monthly_amount_cents / 100) : "",
+  );
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setPlanId(current);
+      setAmount(row.monthly_amount_cents != null ? String(row.monthly_amount_cents / 100) : "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  function pickPlan(id: string) {
+    setPlanId(id);
+    const p = HOSTING_PLANS.find((x) => x.id === id);
+    if (p?.monthlyAmountCents != null) setAmount(String(p.monthlyAmountCents / 100));
+  }
+
+  async function save() {
+    const p = HOSTING_PLANS.find((x) => x.id === planId);
+    if (!p) return toast.error("Choose a plan");
+    setBusy(true);
+    try {
+      const cents = amount ? Math.round(parseFloat(amount) * 100) : p.monthlyAmountCents;
+      await update({ data: {
+        user_id: row.id,
+        plan_label: p.name,
+        monthly_amount_cents: cents,
+        currency: p.currency,
+        billing_status: "active",
+      } });
+      toast.success(`Plan updated to ${p.name}`);
+      onSaved();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Change plan</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs font-medium">Plan</Label>
+            <Select value={planId} onValueChange={pickPlan}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder="Choose plan…" /></SelectTrigger>
+              <SelectContent>
+                {HOSTING_PLANS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs font-medium">Monthly amount (PKR)</Label>
+            <Input type="number" className="mt-1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="4999" />
+            <p className="mt-1 text-[11px] text-muted-foreground">Auto-filled from plan. Override for custom pricing.</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
+            {busy ? "Saving…" : "Save plan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ChangeDomainDialog({
+  open, onOpenChange, row, onSaved, update,
+}: { open: boolean; onOpenChange: (o: boolean) => void; row: Row; onSaved: () => void; update: UpdateFn }) {
+  const [domain, setDomain] = useState<string>(row.client_domain ?? "");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (open) setDomain(row.client_domain ?? ""); }, [open, row.client_domain]);
+
+  async function save() {
+    setBusy(true);
+    try {
+      await update({ data: { user_id: row.id, client_domain: domain.trim() || null } });
+      toast.success(domain.trim() ? "Site domain updated" : "Site domain cleared");
+      onSaved();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Client website domain</DialogTitle></DialogHeader>
+        <div>
+          <Label className="text-xs font-medium">Live website domain</Label>
+          <Input className="mt-1 font-mono" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="acme.com" />
+          <p className="mt-1 text-[11px] text-muted-foreground">Shown to the client in their dashboard. Leave blank to clear.</p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
