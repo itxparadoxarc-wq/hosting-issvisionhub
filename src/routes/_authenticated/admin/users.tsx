@@ -520,15 +520,25 @@ function ChangeDomainDialog({
   open, onOpenChange, row, onSaved, update,
 }: { open: boolean; onOpenChange: (o: boolean) => void; row: Row; onSaved: () => void; update: UpdateFn }) {
   const [domain, setDomain] = useState<string>(row.client_domain ?? "");
+  const [siteName, setSiteName] = useState<string>(row.company ?? "");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (open) setDomain(row.client_domain ?? ""); }, [open, row.client_domain]);
+  useEffect(() => {
+    if (open) {
+      setDomain(row.client_domain ?? "");
+      setSiteName(row.company ?? "");
+    }
+  }, [open, row.client_domain, row.company]);
 
   async function save() {
     setBusy(true);
     try {
-      await update({ data: { user_id: row.id, client_domain: domain.trim() || null } });
-      toast.success(domain.trim() ? "Site domain updated" : "Site domain cleared");
+      await update({ data: {
+        user_id: row.id,
+        client_domain: domain.trim() || null,
+        company: siteName.trim() || null,
+      } });
+      toast.success("Client website updated");
       onSaved();
       onOpenChange(false);
     } catch (e) {
@@ -539,11 +549,18 @@ function ChangeDomainDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Client website domain</DialogTitle></DialogHeader>
-        <div>
-          <Label className="text-xs font-medium">Live website domain</Label>
-          <Input className="mt-1 font-mono" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="acme.com" />
-          <p className="mt-1 text-[11px] text-muted-foreground">Shown to the client in their dashboard. Leave blank to clear.</p>
+        <DialogHeader><DialogTitle>Client website</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs font-medium">Website / brand name</Label>
+            <Input className="mt-1" value={siteName} onChange={(e) => setSiteName(e.target.value)} placeholder="Acme Store" />
+            <p className="mt-1 text-[11px] text-muted-foreground">Shown as the site title on the client's dashboard.</p>
+          </div>
+          <div>
+            <Label className="text-xs font-medium">Live website domain</Label>
+            <Input className="mt-1 font-mono" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="acme.com" />
+            <p className="mt-1 text-[11px] text-muted-foreground">Client sees this domain as their live site. Leave blank to clear.</p>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -555,4 +572,5 @@ function ChangeDomainDialog({
     </Dialog>
   );
 }
+
 
