@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getVercelDeployments, getVercelProject, getVercelDomains } from "@/lib/vercel.functions";
 import type { Tables } from "@/integrations/supabase/types";
+import { ContactCard, WhatsAppFab } from "@/components/contact/ContactCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — ISS VisionHub Portal" }] }),
