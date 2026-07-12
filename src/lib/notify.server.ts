@@ -12,20 +12,20 @@ type SupabaseLike = {
   };
 };
 
-const BRAND_HEAD = `<div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div>`;
-const BRAND_FOOT = `<p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p>`;
+const LOGO_URL = "https://hosting.issvisionhub.online/logo.png";
+const BRAND_HEAD = `<tr><td align="center" style="padding-bottom:20px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:12px;vertical-align:middle;"><img src="${LOGO_URL}" alt="ISS VisionHub" width="44" height="44" style="display:block;border-radius:10px;" /></td><td style="vertical-align:middle;text-align:left;"><div style="font-family:'Space Grotesk',Segoe UI,Arial,sans-serif;font-size:20px;font-weight:700;color:#F8FAFC;letter-spacing:-0.01em;line-height:1;">ISS <span style="color:#34D399;">VisionHub</span></div><div style="margin-top:4px;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:#64748B;">Hosting Portal</div></td></tr></table></td></tr>`;
+const BRAND_FOOT = `<tr><td align="center" style="padding-top:24px;font-family:Inter,Arial,sans-serif;font-size:12px;color:#64748B;line-height:1.7;"><div style="margin-bottom:6px;">© ${new Date().getFullYear()} ISS VisionHub — Turning Vision into Success</div><div><a href="https://issvisionhub.online" style="color:#38BDF8;text-decoration:none;">issvisionhub.online</a> &middot; <a href="mailto:support@issvisionhub.online" style="color:#38BDF8;text-decoration:none;">support@issvisionhub.online</a> &middot; <a href="https://wa.me/923719069998" style="color:#34D399;text-decoration:none;">WhatsApp</a></div></td></tr>`;
 const SECURITY_FROM = "ISS VisionHub Security <security@issvisionhub.online>";
 
 function fromAddress() {
-  // Keep account and invoice emails on the verified security sender regardless of stale deployment env values.
   return SECURITY_FROM;
 }
 
 function shell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) {
   const cta = ctaLabel && ctaUrl
-    ? `<div style="margin-top:24px;"><a href="${ctaUrl}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">${ctaLabel}</a></div>`
+    ? `<div style="margin-top:24px;text-align:center;"><a href="${ctaUrl}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:13px 24px;border-radius:10px;text-decoration:none;font-family:Inter,Arial,sans-serif;font-size:14px;">${ctaLabel}</a></div>`
     : "";
-  return `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;">${BRAND_HEAD}<div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 12px;color:#F8FAFC;">${title}</h1><div style="font-size:15px;line-height:1.6;color:#CBD5E1;">${inner}</div>${cta}</div>${BRAND_FOOT}</div></body></html>`;
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#050B1F;font-family:Inter,Segoe UI,Arial,sans-serif;color:#E6EEF8;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050B1F;"><tr><td align="center" style="padding:32px 16px;"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">${BRAND_HEAD}<tr><td style="background:linear-gradient(180deg,#0B1530,#0A1128);border:1px solid #1E293B;border-radius:16px;padding:32px;box-shadow:0 20px 60px -20px rgba(56,189,248,0.25);"><h1 style="font-family:'Space Grotesk',Segoe UI,Arial,sans-serif;font-size:22px;font-weight:700;margin:0 0 14px;color:#F8FAFC;letter-spacing:-0.01em;">${title}</h1><div style="font-size:15px;line-height:1.65;color:#CBD5E1;">${inner}</div>${cta}</td></tr>${BRAND_FOOT}</table></td></tr></table></body></html>`;
 }
 
 function detailBlock(rows: Array<[string, string]>) {
