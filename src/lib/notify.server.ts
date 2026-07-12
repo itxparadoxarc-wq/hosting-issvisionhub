@@ -134,3 +134,18 @@ export function emailNewInvoiceToAdmin(inv: InvoiceLike, client: ClientLike) {
   const inner = `<p>An invoice was issued to ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}).</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["For", inv.description ?? "Monthly hosting"]])}`;
   return { subject: `Invoice issued — ${inv.invoice_number} (${money(inv)})`, html: shell("Invoice issued", inner, "Open admin", `${origin()}/admin/invoices`) };
 }
+
+export function emailInvoiceStatusToAdmin(inv: InvoiceLike, client: ClientLike, status: "paid" | "failed" | "cancelled") {
+  const label = status === "paid" ? "marked paid" : status === "failed" ? "marked failed" : "cancelled";
+  const inner = `<p>Invoice <strong>${inv.invoice_number}</strong> for ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}) was ${label}.</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["Status", status]])}`;
+  return { subject: `Invoice ${label} — ${inv.invoice_number}`, html: shell("Invoice status updated", inner, "Open admin", `${origin()}/admin/invoices`) };
+}
+
+export function emailActivationCode(input: { role: "admin" | "client"; email: string; code: string; full_name?: string | null; domain?: string | null }) {
+  const portal = `${origin()}/auth`;
+  const roleLabel = input.role === "admin" ? "administrator" : "client";
+  const rows: Array<[string, string]> = [["Login email", input.email], ["One-time code", input.code]];
+  if (input.domain) rows.push(["Website", input.domain]);
+  const inner = `<p style="margin:0 0 8px;">Hi ${input.full_name ?? "there"}, your ISS VisionHub ${roleLabel} access has been prepared.</p><p style="margin:0 0 8px;">Open the portal, choose <strong>Activate account</strong>, enter this one-time code, then set your own password.</p>${detailBlock(rows)}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">This code can only be used once. If you did not expect this email, please contact ISS VisionHub support.</p>`;
+  return { subject: `Your ISS VisionHub access code`, html: shell("Activate your portal access", inner, "Activate account", portal) };
+}
