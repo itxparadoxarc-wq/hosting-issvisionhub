@@ -22,6 +22,33 @@ function emailFromDomain(domain: string, suffix: string) {
   return `${local}@${suffix}`;
 }
 
+/**
+ * Verify a Vercel project name exists in the connected account/team
+ * before we persist it on a client profile. Prevents typos, unowned
+ * project names, and cross-tenant impersonation via the linking field.
+ */
+async function assertVercelProjectExists(projectName: string): Promise<{ name: string; id: string }> {
+  const token = process.env.VERCEL_API_TOKEN;
+  if (!token) throw new Error("Vercel is not connected on the server (missing VERCEL_API_TOKEN).");
+  const team = process.env.VERCEL_TEAM_ID;
+  const url = new URL(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectName)}`);
+  if (team) url.searchParams.set("teamId", team);
+  const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404) {
+    throw new Error(`Vercel project "${projectName}" was not found. Copy the exact project slug from Vercel → Project → Settings → General.`);
+  }
+  if (res.status === 403) {
+    throw new Error(`Vercel rejected the request (403). Your API token cannot access "${projectName}" — check VERCEL_TEAM_ID and token scope.`);
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Vercel API error ${res.status}: ${text.slice(0, 200)}`);
+  }
+  const proj = (await res.json()) as { id?: string; name?: string };
+  if (!proj?.id || !proj?.name) throw new Error("Vercel returned an invalid project payload.");
+  return { id: proj.id, name: proj.name };
+}
+
 /* -----------------------------------------------------------------
  * Users listing & CRUD
  * ----------------------------------------------------------------- */
@@ -104,6 +131,15 @@ export const createClientAccount = createServerFn({ method: "POST" })
     const domain = sanitizeDomain(data.domain);
     const suffix = process.env.CLIENT_EMAIL_DOMAIN || "clients.issvisionhub.online";
     const email = emailFromDomain(domain, suffix);
+
+    // Validate Vercel link BEFORE creating any auth/profile rows so a bad
+    // slug is rejected up front and never persisted on a client profile.
+    let canonicalVercelName: string | null = null;
+    if (data.vercel_project_name && data.vercel_project_name.trim()) {
+      const proj = await assertVercelProjectExists(data.vercel_project_name.trim());
+      canonicalVercelName = proj.name;
+    }
+
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email,
       password: data.password,
@@ -111,11 +147,10 @@ export const createClientAccount = createServerFn({ method: "POST" })
       user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client", admin_provisioned: true },
     });
     if (error) throw new Error(error.message);
-    // Fill in extra billing/vercel/contact fields on the profile row (created by trigger).
     await supabaseAdmin.from("profiles").update({
       phone: data.phone ?? null,
       whatsapp: data.whatsapp ?? null,
-      vercel_project_name: data.vercel_project_name ?? null,
+      vercel_project_name: canonicalVercelName,
       plan_label: data.plan_label ?? null,
       monthly_amount_cents: data.monthly_amount_cents ?? null,
       currency: data.currency ?? "PKR",
@@ -182,9 +217,26 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
     }
+    // If admin is changing the linked Vercel project, verify it exists first.
+    if (typeof patch.vercel_project_name === "string" && patch.vercel_project_name.trim()) {
+      const proj = await assertVercelProjectExists((patch.vercel_project_name as string).trim());
+      patch.vercel_project_name = proj.name;
+    }
     const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/** Admin-only: pre-flight check a Vercel project name from the UI. */
+export const verifyVercelProject = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { project_name: string }) =>
+    z.object({ project_name: z.string().min(1).max(100) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const proj = await assertVercelProjectExists(data.project_name.trim());
+    return { ok: true as const, id: proj.id, name: proj.name };
   });
 
 export const setUserActive = createServerFn({ method: "POST" })

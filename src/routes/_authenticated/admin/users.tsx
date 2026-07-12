@@ -19,7 +19,7 @@ import {
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  resetUserPassword, deleteUserAccount,
+  resetUserPassword, deleteUserAccount, verifyVercelProject,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -258,12 +258,29 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
+  const verifyVercel = useServerFn(verifyVercelProject);
+  const [vercelStatus, setVercelStatus] = useState<"idle" | "checking" | "ok" | "bad">("idle");
+  const [vercelMsg, setVercelMsg] = useState<string>("");
+
+  async function runVerifyVercel() {
+    if (!vercelProject.trim()) return toast.error("Enter a Vercel project name first");
+    setVercelStatus("checking"); setVercelMsg("");
+    try {
+      const res = await verifyVercel({ data: { project_name: vercelProject.trim() } });
+      setVercelStatus("ok"); setVercelMsg(`Verified: ${res.name}`); setVercelProject(res.name);
+      toast.success(`Vercel project "${res.name}" verified`);
+    } catch (e) {
+      setVercelStatus("bad"); setVercelMsg(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Vercel verification failed");
+    }
+  }
 
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setPassword(generatePassword()); setCreatedInfo(null);
     setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
+    setVercelStatus("idle"); setVercelMsg("");
   }
 
   async function submit() {
@@ -340,7 +357,32 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
-                <Fld label="Vercel project name" placeholder="acme-site" value={vercelProject} onChange={setVercelProject} />
+                <div>
+                  <Label className="text-xs font-medium">Vercel project name</Label>
+                  <div className="mt-1 flex gap-2">
+                    <Input
+                      value={vercelProject}
+                      onChange={(e) => { setVercelProject(e.target.value); setVercelStatus("idle"); setVercelMsg(""); }}
+                      placeholder="acme-site (exact slug from Vercel → Project Settings)"
+                      className="font-mono"
+                    />
+                    <Button
+                      type="button" variant="outline" onClick={runVerifyVercel}
+                      disabled={vercelStatus === "checking" || !vercelProject.trim()}
+                    >
+                      {vercelStatus === "checking" ? "Checking…" : "Verify"}
+                    </Button>
+                  </div>
+                  {vercelStatus !== "idle" && (
+                    <p className={`mt-1 text-[11px] ${vercelStatus === "ok" ? "text-success" : vercelStatus === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
+                      {vercelMsg}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Leave blank to link later. If set, the project must exist in your connected Vercel account —
+                    invalid slugs are rejected on save.
+                  </p>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
                   <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
