@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { ContactCard } from "@/components/contact/ContactCard";
+import { PaymentMethodsList } from "@/components/billing/PaymentMethodsList";
 
 type Invoice = Tables<"invoices">;
 type Profile = Tables<"profiles">;
@@ -171,6 +172,8 @@ function BillingPage() {
           )}
         </Card>
       </section>
+
+      <PaymentMethodsList />
 
       <ContactCard
         title="Billing questions?"
