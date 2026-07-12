@@ -10,7 +10,7 @@ type AuthCtx = {
   userId: string;
 };
 
-const SECURITY_FROM = "ISS VisionHub Security <security@issvisionhub.online>";
+
 
 /** Admin-only: send arbitrary branded email (welcome, credentials, etc.). */
 export const sendBrandedEmail = createServerFn({ method: "POST" })
