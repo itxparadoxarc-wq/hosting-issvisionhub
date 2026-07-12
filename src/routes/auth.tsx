@@ -8,13 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
-import { Loader2, ArrowRight, ShieldCheck, Zap, Globe, Lock } from "lucide-react";
+import { Loader2, ArrowRight, ShieldCheck, Zap, Globe, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — ISS VisionHub Portal" },
-      { name: "description", content: "Sign in to your ISS VisionHub managed hosting portal." },
+      { name: "description", content: "Sign in or activate your ISS VisionHub managed hosting portal account." },
     ],
   }),
   component: AuthPage,
@@ -24,10 +24,18 @@ const signInSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
+const signUpSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  code: z.string().trim().min(4, "Enter the access code you were given"),
+  full_name: z.string().trim().min(1, "Enter your name"),
+});
+
+type Tab = "signin" | "signup" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"signin" | "forgot">("signin");
+  const [tab, setTab] = useState<Tab>("signin");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -35,7 +43,6 @@ function AuthPage() {
       if (data.session) navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
-
 
   async function onSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,6 +54,49 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Welcome back");
+    navigate({ to: "/dashboard", replace: true });
+  }
+
+  async function onSignUp(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const parsed = signUpSchema.safeParse({
+      email: fd.get("email"),
+      password: fd.get("password"),
+      code: fd.get("code"),
+      full_name: fd.get("full_name"),
+    });
+    if (!parsed.success) return toast.error(parsed.error.issues[0].message);
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+        data: {
+          full_name: parsed.data.full_name,
+          access_code: parsed.data.code.trim().toUpperCase(),
+        },
+      },
+    });
+    setLoading(false);
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("access code") || msg.includes("required")) {
+        return toast.error("Invalid, expired or already-used access code.");
+      }
+      return toast.error(error.message);
+    }
+    // Try to sign in immediately (works when email confirmation is disabled)
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email, password: parsed.data.password,
+    });
+    if (signInErr) {
+      toast.success("Account created — check your email to confirm, then sign in.");
+      setTab("signin");
+      return;
+    }
+    toast.success("Account activated");
     navigate({ to: "/dashboard", replace: true });
   }
 
@@ -69,9 +119,7 @@ function AuthPage() {
     <div className="relative flex min-h-screen">
       <aside className="relative hidden lg:flex lg:w-[46%] xl:w-[52%] flex-col justify-between overflow-hidden border-r border-border p-12 bg-gradient-surface">
         <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "var(--gradient-glow)" }} />
-        <div className="relative">
-          <Logo />
-        </div>
+        <div className="relative"><Logo /></div>
         <div className="relative space-y-8 max-w-lg">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[11px] font-medium uppercase tracking-widest text-muted-foreground backdrop-blur">
@@ -82,7 +130,7 @@ function AuthPage() {
               Deploy at the speed of <span className="text-gradient-brand">vision</span>.
             </h1>
             <p className="mt-4 text-base text-muted-foreground">
-              Enterprise-grade infrastructure, wrapped in the ISS VisionHub experience. Ship faster, scale calmly, monitor everything.
+              Enterprise-grade infrastructure, wrapped in the ISS VisionHub experience.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -110,31 +158,29 @@ function AuthPage() {
 
       <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md">
-          <div className="lg:hidden mb-8 flex justify-center">
-            <Logo />
-          </div>
+          <div className="lg:hidden mb-8 flex justify-center"><Logo /></div>
           <Card className="glass-panel shadow-elevated p-6 sm:p-8">
             <div className="mb-6">
               <h2 className="font-display text-2xl font-semibold tracking-tight">
-                {tab === "signin" ? "Sign in to your portal" : "Reset your password"}
+                {tab === "signin" ? "Sign in to your portal"
+                  : tab === "signup" ? "Activate your account"
+                  : "Reset your password"}
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {tab === "signin"
                   ? "Access your projects, domains and deployments."
+                  : tab === "signup"
+                  ? "Enter your details and the one-time access code from your account manager."
                   : "We'll email you a secure reset link."}
               </p>
             </div>
 
-            {tab === "signin" ? (
+            {tab === "signin" && (
               <form onSubmit={onSignIn} className="space-y-4">
                 <Field label="Email" name="email" type="email" placeholder="you@company.com" autoComplete="email" required />
                 <Field
-                  label="Password"
-                  name="password"
-                  type="password"
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  required
+                  label="Password" name="password" type="password" placeholder="••••••••"
+                  autoComplete="current-password" required
                   trailing={
                     <button type="button" onClick={() => setTab("forgot")} className="text-xs text-muted-foreground hover:text-primary">
                       Forgot?
@@ -142,14 +188,44 @@ function AuthPage() {
                   }
                 />
                 <SubmitButton loading={loading}>Sign in</SubmitButton>
+                <button
+                  type="button" onClick={() => setTab("signup")}
+                  className="w-full text-center text-xs text-muted-foreground hover:text-primary"
+                >
+                  Have an access code? <span className="font-semibold text-primary">Activate account →</span>
+                </button>
               </form>
-            ) : (
+            )}
+
+            {tab === "signup" && (
+              <form onSubmit={onSignUp} className="space-y-4">
+                <Field label="Full name" name="full_name" placeholder="Ada Lovelace" required />
+                <Field label="Email" name="email" type="email" placeholder="you@company.com" autoComplete="email" required />
+                <Field label="Password" name="password" type="password" placeholder="Min. 8 characters" autoComplete="new-password" required />
+                <Field
+                  label="One-time access code"
+                  name="code"
+                  placeholder="XXXX-XXXX-XXXX"
+                  autoComplete="off"
+                  required
+                  className="font-mono uppercase tracking-widest"
+                />
+                <SubmitButton loading={loading}>Activate account</SubmitButton>
+                <button
+                  type="button" onClick={() => setTab("signin")}
+                  className="w-full text-center text-xs text-muted-foreground hover:text-primary"
+                >
+                  ← Back to sign in
+                </button>
+              </form>
+            )}
+
+            {tab === "forgot" && (
               <form onSubmit={onForgot} className="space-y-4">
                 <Field label="Email" name="email" type="email" placeholder="you@company.com" required />
                 <SubmitButton loading={loading}>Send reset link</SubmitButton>
                 <button
-                  type="button"
-                  onClick={() => setTab("signin")}
+                  type="button" onClick={() => setTab("signin")}
                   className="w-full text-center text-xs text-muted-foreground hover:text-primary"
                 >
                   ← Back to sign in
@@ -158,22 +234,17 @@ function AuthPage() {
             )}
 
             <div className="mt-6 flex items-start gap-2 rounded-lg border border-border bg-background/40 p-3 text-xs text-muted-foreground">
-              <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
+              <KeyRound className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
               <span>
-                Accounts are provisioned by your ISS VisionHub administrator. Contact your account manager if you need access.
+                Sign-ups require a one-time access code issued by an ISS VisionHub administrator.
               </span>
             </div>
           </Card>
           <p className="mt-6 text-center text-xs text-muted-foreground">
             By continuing you agree to the ISS VisionHub{" "}
-            <Link to="/" className="underline underline-offset-4 hover:text-primary">
-              Terms
-            </Link>{" "}
+            <Link to="/" className="underline underline-offset-4 hover:text-primary">Terms</Link>{" "}
             and{" "}
-            <Link to="/" className="underline underline-offset-4 hover:text-primary">
-              Privacy Policy
-            </Link>
-            .
+            <Link to="/" className="underline underline-offset-4 hover:text-primary">Privacy Policy</Link>.
           </p>
         </div>
       </main>
@@ -182,21 +253,15 @@ function AuthPage() {
 }
 
 function Field({
-  label,
-  name,
-  type = "text",
-  trailing,
-  ...rest
+  label, name, type = "text", trailing, className, ...rest
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; trailing?: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <Label htmlFor={name} className="text-xs font-medium">
-          {label}
-        </Label>
+        <Label htmlFor={name} className="text-xs font-medium">{label}</Label>
         {trailing}
       </div>
-      <Input id={name} name={name} type={type} className="h-11 bg-background/60" {...rest} />
+      <Input id={name} name={name} type={type} className={`h-11 bg-background/60 ${className ?? ""}`} {...rest} />
     </div>
   );
 }
@@ -204,8 +269,7 @@ function Field({
 function SubmitButton({ loading, children }: { loading: boolean; children: React.ReactNode }) {
   return (
     <Button
-      type="submit"
-      disabled={loading}
+      type="submit" disabled={loading}
       className="group h-11 w-full bg-gradient-brand text-[oklch(0.14_0.03_250)] hover:opacity-95 shadow-glow"
     >
       {loading ? (
