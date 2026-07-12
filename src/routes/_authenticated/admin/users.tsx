@@ -37,6 +37,7 @@ function AdminUsersPage() {
   const listFn = useServerFn(listAllUsers);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"clients" | "admins" | "all">("clients");
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +51,8 @@ function AdminUsersPage() {
   useEffect(() => { load(); }, [load]);
 
   const filtered = rows?.filter((r) => {
+    if (roleFilter === "clients" && r.role !== "client") return false;
+    if (roleFilter === "admins" && r.role !== "admin") return false;
     const q = search.toLowerCase();
     return (
       !q ||
