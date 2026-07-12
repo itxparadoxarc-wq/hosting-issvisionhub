@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt,
+  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -30,6 +30,7 @@ const adminGroup: { label: string; items: Item[] } = {
   items: [
     { title: "Console", url: "/admin", icon: ShieldAlert },
     { title: "Clients", url: "/admin/users", icon: Users },
+    { title: "Plan requests", url: "/admin/plan-requests", icon: Inbox },
     { title: "Invoices", url: "/admin/invoices", icon: Receipt },
   ],
 };
