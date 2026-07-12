@@ -12,7 +12,7 @@ type AuthCtx = {
 async function sendResend(payload: { to: string | string[]; subject: string; html: string; from?: string }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error("RESEND_API_KEY not configured");
-  const from = payload.from || process.env.RESEND_FROM_EMAIL || "ISS Vision Hub <noreply@issvisionhub.online>";
+  const from = payload.from || process.env.RESEND_FROM_EMAIL || "ISS Vision Hub Security <security@issvisionhub.online>";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
