@@ -189,6 +189,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     company?: string | null;
     phone?: string | null;
     whatsapp?: string | null;
+    client_domain?: string | null;
     vercel_project_name?: string | null;
     plan_label?: string | null;
     monthly_amount_cents?: number | null;
@@ -203,6 +204,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
       company: z.string().nullable().optional(),
       phone: z.string().nullable().optional(),
       whatsapp: z.string().nullable().optional(),
+      client_domain: z.string().nullable().optional(),
       vercel_project_name: z.string().nullable().optional(),
       plan_label: z.string().nullable().optional(),
       monthly_amount_cents: z.number().int().nonnegative().nullable().optional(),
@@ -216,8 +218,12 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
     const patch: Record<string, unknown> = {};
-    for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
+    for (const k of ["full_name","company","phone","whatsapp","client_domain","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
+    }
+    if (typeof patch.client_domain === "string") {
+      patch.client_domain = sanitizeDomain(patch.client_domain);
+      if (!patch.client_domain) patch.client_domain = null;
     }
     // If admin is changing the linked Vercel project, verify it exists first.
     if (typeof patch.vercel_project_name === "string" && patch.vercel_project_name.trim()) {
@@ -230,6 +236,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 /** Admin-only: pre-flight check a Vercel project name from the UI. */
 export const verifyVercelProject = createServerFn({ method: "POST" })

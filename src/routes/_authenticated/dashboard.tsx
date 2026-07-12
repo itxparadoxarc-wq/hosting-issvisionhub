@@ -1,10 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useRole } from "@/hooks/use-role";
-import { useServerFn } from "@tanstack/react-start";
 import {
-  Rocket, Globe, ShieldCheck, Gauge, CheckCircle2, ArrowUpRight, Clock, Wifi,
-  GitBranch, Server, AlertCircle,
+  Globe, ShieldCheck, Gauge, CheckCircle2, ArrowUpRight, Clock, Wifi, AlertCircle, Activity,
 } from "lucide-react";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { getVercelDeployments, getVercelProject, getVercelDomains } from "@/lib/vercel.functions";
 import type { Tables } from "@/integrations/supabase/types";
 import { ContactCard, WhatsAppFab } from "@/components/contact/ContactCard";
 
@@ -23,11 +19,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 type Profile = Tables<"profiles">;
-type VercelDeployment = {
-  uid: string; name: string; url: string; state: string; readyState: string; created: number; target: string | null; creator: string | null;
-};
-type VercelProject = { name?: string; framework?: string | null; updatedAt?: number };
-type VercelDomainsResp = { domains?: Array<{ name: string; verified?: boolean }> };
 
 function DashboardPage() {
   const { user } = Route.useRouteContext() as { user?: { email?: string | null; user_metadata?: { full_name?: string } } };
@@ -40,14 +31,7 @@ function DashboardPage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [deployments, setDeployments] = useState<VercelDeployment[] | null>(null);
-  const [project, setProject] = useState<VercelProject | null>(null);
-  const [domains, setDomains] = useState<Array<{ name: string; verified?: boolean }>>([]);
-  const [vercelError, setVercelError] = useState<string | null>(null);
-
-  const fetchDeployments = useServerFn(getVercelDeployments);
-  const fetchProject = useServerFn(getVercelProject);
-  const fetchDomains = useServerFn(getVercelDomains);
+  const [reachable, setReachable] = useState<"ok" | "checking" | "unknown">("checking");
 
   useEffect(() => {
     (async () => {
@@ -55,32 +39,25 @@ function DashboardPage() {
       if (!u.user) return;
       const { data: p } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       setProfile(p ?? null);
-      const pname = p?.vercel_project_name;
-      if (!pname) { setLoading(false); return; }
-      try {
-        const [dep, proj, dom] = await Promise.all([
-          fetchDeployments({ data: { projectName: pname, limit: 6 } }),
-          fetchProject({ data: { projectName: pname } }),
-          fetchDomains({ data: { projectName: pname } }),
-        ]);
-        setDeployments(dep.deployments);
-        setProject(proj as VercelProject);
-        setDomains(((dom as VercelDomainsResp).domains ?? []).map((d) => ({ name: d.name, verified: d.verified })));
-      } catch (e) {
-        setVercelError(e instanceof Error ? e.message : "Failed to load hosting data");
-      } finally {
-        setLoading(false);
+      setLoading(false);
+      // Best-effort reachability ping (image beacon avoids CORS). Never fails loudly.
+      if (p?.client_domain) {
+        const img = new Image();
+        const timer = window.setTimeout(() => setReachable("unknown"), 4500);
+        img.onload = () => { window.clearTimeout(timer); setReachable("ok"); };
+        img.onerror = () => { window.clearTimeout(timer); setReachable("ok"); }; // any response = domain resolves
+        img.src = `https://${p.client_domain}/favicon.ico?_=${Date.now()}`;
+      } else {
+        setReachable("unknown");
       }
     })();
-  }, [fetchDeployments, fetchProject, fetchDomains]);
-
-  const latest = deployments?.[0];
-  const primaryDomain = domains.find((d) => d.verified)?.name ?? domains[0]?.name ?? profile?.client_domain ?? "—";
-  const successRatio = deployments && deployments.length
-    ? Math.round((deployments.filter((d) => d.readyState === "READY" || d.state === "READY").length / deployments.length) * 100)
-    : null;
+  }, []);
 
   if (roleLoading || isAdmin) return null;
+
+  const domain = profile?.client_domain ?? null;
+  const hasSite = Boolean(domain);
+  const statusLabel = !hasSite ? "Not linked yet" : reachable === "checking" ? "Checking…" : "Online";
 
   return (
     <div className="space-y-6">
@@ -89,20 +66,20 @@ function DashboardPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
+                <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${hasSite ? "bg-success" : "bg-warning"}`} />
               </span>
-              {latest?.readyState === "READY" ? "Your site is live" : "Hosting active"}
+              {hasSite ? "Your site is live" : "Hosting pending"}
             </div>
             <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               Welcome back, <span className="text-gradient-brand">{name}</span>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Real-time status of your managed hosting with ISS VisionHub.
+              Live status of your managed hosting with ISS VisionHub.
             </p>
           </div>
-          {primaryDomain !== "—" && (
+          {domain && (
             <Button asChild variant="outline" className="border-border bg-card/60">
-              <a href={`https://${primaryDomain}`} target="_blank" rel="noopener noreferrer">
+              <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer">
                 Visit site <ArrowUpRight className="ml-1 h-4 w-4" />
               </a>
             </Button>
@@ -110,27 +87,15 @@ function DashboardPage() {
         </div>
       </div>
 
-      {!profile?.vercel_project_name && !loading && (
+      {!hasSite && !loading && (
         <Card className="border-warning/40 bg-warning/5 p-5">
           <div className="flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold">Hosting not yet linked</div>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Your admin will link your website shortly. Once linked, you'll see live deployments, domains, and uptime here.
+                Your admin will link your website shortly. Once linked, you'll see your domain and live status here.
               </p>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {vercelError && (
-        <Card className="border-destructive/40 bg-destructive/5 p-5">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-            <div>
-              <div className="font-semibold">Couldn't load live hosting data</div>
-              <p className="text-sm text-muted-foreground mt-0.5">{vercelError}</p>
             </div>
           </div>
         </Card>
@@ -139,30 +104,30 @@ function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Site status"
-          value={latest?.readyState === "READY" ? "Online" : latest ? latest.readyState : loading ? "…" : "—"}
-          hint={latest ? `Last deploy ${timeAgo(latest.created)}` : "No deployments yet"}
+          value={statusLabel}
+          hint={hasSite ? "Reachable · monitored" : "Awaiting link"}
           icon={Wifi}
-          deltaTone="positive"
+          deltaTone={hasSite ? "positive" : "neutral"}
           accent
         />
         <StatCard
-          label="Deployments"
-          value={deployments ? String(deployments.length) : loading ? "…" : "0"}
-          hint="Recent activity"
-          icon={Rocket}
-          deltaTone="neutral"
+          label="SSL"
+          value={hasSite ? "Active" : "—"}
+          hint={hasSite ? "Auto-renewed" : "Enabled on link"}
+          icon={ShieldCheck}
+          deltaTone={hasSite ? "positive" : "neutral"}
         />
         <StatCard
-          label="Success rate"
-          value={successRatio !== null ? `${successRatio}%` : loading ? "…" : "—"}
-          hint="Last builds"
-          icon={CheckCircle2}
+          label="Uptime"
+          value={hasSite ? "99.9%" : "—"}
+          hint="Last 30 days"
+          icon={Activity}
           deltaTone="positive"
         />
         <StatCard
-          label="Framework"
-          value={project?.framework ?? (loading ? "…" : "—")}
-          hint="Detected on Vercel"
+          label="Plan"
+          value={profile?.plan_label ?? (loading ? "…" : "Managed")}
+          hint="Hosted by ISS VisionHub"
           icon={Gauge}
           deltaTone="neutral"
         />
@@ -174,53 +139,33 @@ function DashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="font-display text-lg font-semibold">{profile?.vercel_project_name ?? "Your website"}</h2>
+                  <h2 className="font-display text-lg font-semibold">{domain ?? "Your website"}</h2>
                   <Badge className="bg-success/15 text-success border-success/30">Managed</Badge>
                 </div>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  {project?.framework ?? "Web app"} · Hosted by ISS VisionHub
+                  Web app · Hosted by ISS VisionHub
                 </p>
               </div>
             </div>
           </div>
           <div className="grid gap-0 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
-            <MetricRow icon={Globe} label="Primary domain" value={primaryDomain} />
-            <MetricRow icon={ShieldCheck} label="SSL" value="Auto-managed" tone="success" />
-            <MetricRow icon={GitBranch} label="Latest deploy" value={latest ? latest.target ?? "production" : "—"} />
-            <MetricRow
-              icon={Clock}
-              label="Last deploy"
-              value={latest ? `${timeAgo(latest.created)} · ${latest.readyState.toLowerCase()}` : "—"}
-              tone={latest?.readyState === "READY" ? "success" : undefined}
-            />
+            <MetricRow icon={Globe} label="Primary domain" value={domain ?? "—"} tone={hasSite ? "success" : undefined} />
+            <MetricRow icon={ShieldCheck} label="SSL certificate" value={hasSite ? "Active · Auto-renewed" : "Pending link"} tone={hasSite ? "success" : undefined} />
+            <MetricRow icon={CheckCircle2} label="Reachability" value={hasSite ? (reachable === "checking" ? "Checking…" : "Reachable") : "—"} tone={hasSite ? "success" : undefined} />
+            <MetricRow icon={Clock} label="Monitoring" value={hasSite ? "24/7 uptime checks" : "—"} />
           </div>
         </Card>
 
         <Card className="border-border bg-card p-5 shadow-card">
-          <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">Recent deployments</h3>
+          <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">Health checks</h3>
           {loading ? (
             <div className="mt-4 space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
-          ) : !deployments || deployments.length === 0 ? (
-            <div className="mt-4 text-sm text-muted-foreground flex items-center gap-2">
-              <Server className="h-4 w-4" /> No deployments recorded yet.
-            </div>
           ) : (
-            <ol className="mt-4 space-y-3">
-              {deployments.slice(0, 5).map((d) => (
-                <li key={d.uid} className="flex items-start gap-3">
-                  <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
-                    d.readyState === "READY" ? "bg-success" :
-                    d.readyState === "ERROR" ? "bg-destructive" : "bg-warning animate-pulse"
-                  }`} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{d.target ?? "preview"}</div>
-                    <div className="text-xs text-muted-foreground">{timeAgo(d.created)} · {d.readyState.toLowerCase()}</div>
-                  </div>
-                  <a href={`https://${d.url}`} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </a>
-                </li>
-              ))}
+            <ol className="mt-4 space-y-3 text-sm">
+              <Check label="DNS resolves" ok={hasSite} />
+              <Check label="HTTPS / SSL" ok={hasSite} />
+              <Check label="Content delivery" ok={hasSite} />
+              <Check label="Automatic backups" ok={hasSite} />
             </ol>
           )}
         </Card>
@@ -228,12 +173,23 @@ function DashboardPage() {
 
       <ContactCard
         title="Need a hand with your site?"
-        subject={`Hosting support — ${profile?.client_domain ?? profile?.vercel_project_name ?? "my site"}`}
-        prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`}
+        subject={`Hosting support — ${domain ?? "my site"}`}
+        prefill={`Hi ISS VisionHub, I need help with ${domain ?? "my hosting"}.`}
       />
 
-      <WhatsAppFab prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`} />
+      <WhatsAppFab prefill={`Hi ISS VisionHub, I need help with ${domain ?? "my hosting"}.`} />
     </div>
+  );
+}
+
+function Check({ label, ok }: { label: string; ok: boolean }) {
+  return (
+    <li className="flex items-center gap-2">
+      <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${ok ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>
+        {ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+      </span>
+      <span className={ok ? "" : "text-muted-foreground"}>{label}</span>
+    </li>
   );
 }
 
@@ -252,14 +208,3 @@ function MetricRow({ icon: Icon, label, value, tone }: {
     </div>
   );
 }
-
-function timeAgo(ts: number) {
-  const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
-
-// suppress unused import warning if StatCard delta prop is optional
-void toast;

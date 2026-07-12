@@ -14,13 +14,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
+  Users, UserPlus, ShieldCheck, ShieldOff, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2, Package,
 } from "lucide-react";
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  deleteUserAccount, verifyVercelProject, updateClientBilling,
+  deleteUserAccount, updateClientBilling,
 } from "@/lib/admin.functions";
+import { HOSTING_PLANS } from "@/lib/plans";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   head: () => ({ meta: [{ title: "Users — Admin — ISS VisionHub" }] }),
@@ -33,6 +37,7 @@ function AdminUsersPage() {
   const listFn = useServerFn(listAllUsers);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"clients" | "admins" | "all">("clients");
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +51,8 @@ function AdminUsersPage() {
   useEffect(() => { load(); }, [load]);
 
   const filtered = rows?.filter((r) => {
+    if (roleFilter === "clients" && r.role !== "client") return false;
+    if (roleFilter === "admins" && r.role !== "admin") return false;
     const q = search.toLowerCase();
     return (
       !q ||
@@ -75,8 +82,15 @@ function AdminUsersPage() {
         </div>
       </div>
 
-      <Card className="border-border bg-card p-4 shadow-card">
-        <div className="flex items-center gap-2">
+      <Card className="border-border bg-card p-4 shadow-card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={roleFilter} onValueChange={(v) => setRoleFilter(v as typeof roleFilter)}>
+          <TabsList>
+            <TabsTrigger value="clients">Clients</TabsTrigger>
+            <TabsTrigger value="admins">Admins</TabsTrigger>
+            <TabsTrigger value="all">All</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2 flex-1 sm:max-w-md">
           <Search className="h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by email, name or domain…"
@@ -125,7 +139,8 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
   const setRole = useServerFn(setUserRole);
   const del = useServerFn(deleteUserAccount);
   const update = useServerFn(updateClientBilling);
-  const verifyVercel = useServerFn(verifyVercelProject);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [domainOpen, setDomainOpen] = useState(false);
 
   async function toggleActive() {
     try {
@@ -150,26 +165,6 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       onChange();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   }
-  async function linkVercel() {
-    const current = row.vercel_project_name ?? "";
-    const raw = prompt(
-      "Enter the exact Vercel project slug to link to this client (blank to unlink):",
-      current,
-    );
-    if (raw === null) return;
-    const slug = raw.trim();
-    try {
-      if (slug) {
-        const verified = await verifyVercel({ data: { project_name: slug } });
-        await update({ data: { user_id: row.id, vercel_project_name: verified.name } });
-        toast.success(`Linked to Vercel project "${verified.name}"`);
-      } else {
-        await update({ data: { user_id: row.id, vercel_project_name: null } });
-        toast.success("Vercel project unlinked");
-      }
-      onChange();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to link project"); }
-  }
 
   return (
     <tr className="hover:bg-background/40">
@@ -186,14 +181,10 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       </td>
       <td className="p-3 font-mono text-xs">
         <div>{row.client_domain ?? "—"}</div>
-        {row.role !== "admin" && (
-          row.vercel_project_name ? (
-            <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-success">
-              <Link2 className="h-3 w-3" /> {row.vercel_project_name}
-            </div>
-          ) : (
-            <div className="mt-0.5 text-[10px] font-semibold text-warning">Not linked</div>
-          )
+        {row.role !== "admin" && row.plan_label && (
+          <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
+            <Package className="h-3 w-3" /> {row.plan_label}
+          </div>
         )}
       </td>
       <td className="p-3">
@@ -232,26 +223,41 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
               <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {row.role !== "admin" && (
+                <>
+                  <DropdownMenuItem onClick={() => setDomainOpen(true)}>
+                    <Link2 className="mr-2 h-4 w-4" /> {row.client_domain ? "Change site domain" : "Set site domain"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setPlanOpen(true)}>
+                    <Package className="mr-2 h-4 w-4" /> Change plan
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem onClick={toggleRole}>
                 <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={toggleActive}>
                 <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
               </DropdownMenuItem>
-              {row.role !== "admin" && (
-                <DropdownMenuItem onClick={linkVercel}>
-                  <Link2 className="mr-2 h-4 w-4" /> {row.vercel_project_name ? "Change Vercel link" : "Link Vercel project"}
-                </DropdownMenuItem>
-              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
                 <ShieldOff className="mr-2 h-4 w-4" /> Remove access
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <ChangePlanDialog
+            open={planOpen} onOpenChange={setPlanOpen}
+            row={row} onSaved={onChange} update={update}
+          />
+          <ChangeDomainDialog
+            open={domainOpen} onOpenChange={setDomainOpen}
+            row={row} onSaved={onChange} update={update}
+          />
         </div>
       </td>
     </tr>
+
   );
 }
 
@@ -263,7 +269,6 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
-  const [vercelProject, setVercelProject] = useState("");
   const [planLabel, setPlanLabel] = useState("");
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const [currency, setCurrency] = useState("PKR");
@@ -273,30 +278,22 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [createdInfo, setCreatedInfo] = useState<{ email: string; code: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
-  const verifyVercel = useServerFn(verifyVercelProject);
-  const [vercelStatus, setVercelStatus] = useState<"idle" | "checking" | "ok" | "bad">("idle");
-  const [vercelMsg, setVercelMsg] = useState<string>("");
 
-  async function runVerifyVercel() {
-    if (!vercelProject.trim()) return toast.error("Enter a Vercel project name first");
-    setVercelStatus("checking"); setVercelMsg("");
-    try {
-      const res = await verifyVercel({ data: { project_name: vercelProject.trim() } });
-      setVercelStatus("ok"); setVercelMsg(`Verified: ${res.name}`); setVercelProject(res.name);
-      toast.success(`Vercel project "${res.name}" verified`);
-    } catch (e) {
-      setVercelStatus("bad"); setVercelMsg(e instanceof Error ? e.message : "Failed");
-      toast.error(e instanceof Error ? e.message : "Vercel verification failed");
-    }
+  function applyPlanId(id: string) {
+    const p = HOSTING_PLANS.find((x) => x.id === id);
+    if (!p) return;
+    setPlanLabel(p.name);
+    if (p.monthlyAmountCents != null) setMonthlyAmount(String(p.monthlyAmountCents / 100));
+    setCurrency(p.currency);
   }
 
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setCreatedInfo(null);
-    setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
+    setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
-    setVercelStatus("idle"); setVercelMsg("");
   }
+
 
   async function submit() {
     setBusy(true);
@@ -309,7 +306,6 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
           company: company || undefined,
           phone: phone || undefined,
           whatsapp: whatsapp || undefined,
-          vercel_project_name: vercelProject || undefined,
           plan_label: planLabel || undefined,
           monthly_amount_cents: amountCents,
           currency: currency || "PKR",
@@ -372,38 +368,23 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Contact name" placeholder="Ada Lovelace" value={fullName} onChange={setFullName} />
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
-                <div>
-                  <Label className="text-xs font-medium">Vercel project name</Label>
-                  <div className="mt-1 flex gap-2">
-                    <Input
-                      value={vercelProject}
-                      onChange={(e) => { setVercelProject(e.target.value); setVercelStatus("idle"); setVercelMsg(""); }}
-                      placeholder="acme-site (exact slug from Vercel → Project Settings)"
-                      className="font-mono"
-                    />
-                    <Button
-                      type="button" variant="outline" onClick={runVerifyVercel}
-                      disabled={vercelStatus === "checking" || !vercelProject.trim()}
-                    >
-                      {vercelStatus === "checking" ? "Checking…" : "Verify"}
-                    </Button>
-                  </div>
-                  {vercelStatus !== "idle" && (
-                    <p className={`mt-1 text-[11px] ${vercelStatus === "ok" ? "text-success" : vercelStatus === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
-                      {vercelMsg}
-                    </p>
-                  )}
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Leave blank to link later. When the Vercel token is available, the slug is verified before saving.
-                  </p>
-                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
                   <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <Fld label="Plan label" placeholder="Business" value={planLabel} onChange={setPlanLabel} />
-                  <Fld label="Monthly amount" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
+                <div>
+                  <Label className="text-xs font-medium">Hosting plan</Label>
+                  <Select value={HOSTING_PLANS.find((p) => p.name === planLabel)?.id ?? ""} onValueChange={applyPlanId}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Choose a plan…" /></SelectTrigger>
+                    <SelectContent>
+                      {HOSTING_PLANS.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Fld label="Monthly amount (PKR)" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
                   <Fld label="Currency" placeholder="PKR" value={currency} onChange={setCurrency} />
                 </div>
                 <Fld label="Billing start date (optional)" type="date" value={billingStart} onChange={setBillingStart} />
@@ -454,3 +435,124 @@ function CredLine({ label, value, mono }: { label: string; value: string; mono?:
     </div>
   );
 }
+
+type UpdateFn = ReturnType<typeof useServerFn<typeof updateClientBilling>>;
+
+function ChangePlanDialog({
+  open, onOpenChange, row, onSaved, update,
+}: { open: boolean; onOpenChange: (o: boolean) => void; row: Row; onSaved: () => void; update: UpdateFn }) {
+  const current = HOSTING_PLANS.find((p) => p.name === row.plan_label)?.id ?? "";
+  const [planId, setPlanId] = useState<string>(current);
+  const [amount, setAmount] = useState<string>(
+    row.monthly_amount_cents != null ? String(row.monthly_amount_cents / 100) : "",
+  );
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setPlanId(current);
+      setAmount(row.monthly_amount_cents != null ? String(row.monthly_amount_cents / 100) : "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  function pickPlan(id: string) {
+    setPlanId(id);
+    const p = HOSTING_PLANS.find((x) => x.id === id);
+    if (p?.monthlyAmountCents != null) setAmount(String(p.monthlyAmountCents / 100));
+  }
+
+  async function save() {
+    const p = HOSTING_PLANS.find((x) => x.id === planId);
+    if (!p) return toast.error("Choose a plan");
+    setBusy(true);
+    try {
+      const cents = amount ? Math.round(parseFloat(amount) * 100) : p.monthlyAmountCents;
+      await update({ data: {
+        user_id: row.id,
+        plan_label: p.name,
+        monthly_amount_cents: cents,
+        currency: p.currency,
+        billing_status: "active",
+      } });
+      toast.success(`Plan updated to ${p.name}`);
+      onSaved();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Change plan</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs font-medium">Plan</Label>
+            <Select value={planId} onValueChange={pickPlan}>
+              <SelectTrigger className="mt-1"><SelectValue placeholder="Choose plan…" /></SelectTrigger>
+              <SelectContent>
+                {HOSTING_PLANS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name} — {p.priceLabel}{p.cadence}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs font-medium">Monthly amount (PKR)</Label>
+            <Input type="number" className="mt-1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="4999" />
+            <p className="mt-1 text-[11px] text-muted-foreground">Auto-filled from plan. Override for custom pricing.</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
+            {busy ? "Saving…" : "Save plan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ChangeDomainDialog({
+  open, onOpenChange, row, onSaved, update,
+}: { open: boolean; onOpenChange: (o: boolean) => void; row: Row; onSaved: () => void; update: UpdateFn }) {
+  const [domain, setDomain] = useState<string>(row.client_domain ?? "");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (open) setDomain(row.client_domain ?? ""); }, [open, row.client_domain]);
+
+  async function save() {
+    setBusy(true);
+    try {
+      await update({ data: { user_id: row.id, client_domain: domain.trim() || null } });
+      toast.success(domain.trim() ? "Site domain updated" : "Site domain cleared");
+      onSaved();
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Client website domain</DialogTitle></DialogHeader>
+        <div>
+          <Label className="text-xs font-medium">Live website domain</Label>
+          <Input className="mt-1 font-mono" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="acme.com" />
+          <p className="mt-1 text-[11px] text-muted-foreground">Shown to the client in their dashboard. Leave blank to clear.</p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold">
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
