@@ -51,7 +51,7 @@ function DashboardPage() {
 
   useEffect(() => {
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
+      const { data: u } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
       if (!u.user) return;
       const { data: p } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
       setProfile(p ?? null);

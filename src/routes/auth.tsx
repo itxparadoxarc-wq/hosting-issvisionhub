@@ -58,13 +58,13 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser()
+    supabase.auth.getSession()
       .then(async ({ data, error }) => {
         if (error) {
           void supabase.auth.signOut({ scope: "local" });
           return;
         }
-        if (data.user) navigate({ to: await resolveLandingRoute(), replace: true });
+        if (data.session?.user) navigate({ to: await resolveLandingRoute(), replace: true });
       })
       .catch(() => { void supabase.auth.signOut({ scope: "local" }); });
   }, [navigate]);
