@@ -114,7 +114,10 @@ function SettingsPage() {
                   <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc." />
                 </Field>
                 <Field icon={Phone} label="Phone">
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 123 4567" />
+                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+92 300 123 4567" />
+                </Field>
+                <Field icon={MessageCircle} label="WhatsApp (for ISS VisionHub team)">
+                  <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+92 300 123 4567" />
                 </Field>
                 <Field icon={Globe2} label="Timezone">
                   <Select value={timezone} onValueChange={setTimezone}>
