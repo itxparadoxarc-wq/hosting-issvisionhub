@@ -256,14 +256,8 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
           />
         </div>
       </td>
-              <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
-                <ShieldOff className="mr-2 h-4 w-4" /> Remove access
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </td>
     </tr>
+
   );
 }
 
