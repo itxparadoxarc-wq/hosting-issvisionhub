@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox,
+  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -25,15 +25,24 @@ const clientGroups: { label: string; items: Item[] }[] = [
   },
 ];
 
-const adminGroup: { label: string; items: Item[] } = {
-  label: "Admin",
-  items: [
-    { title: "Console", url: "/admin", icon: ShieldAlert },
-    { title: "Clients", url: "/admin/users", icon: Users },
-    { title: "Plan requests", url: "/admin/plan-requests", icon: Inbox },
-    { title: "Invoices", url: "/admin/invoices", icon: Receipt },
-  ],
-};
+const adminGroups: { label: string; items: Item[] }[] = [
+  {
+    label: "Admin",
+    items: [
+      { title: "Console", url: "/admin", icon: ShieldAlert },
+      { title: "Clients", url: "/admin/users", icon: Users },
+      { title: "Access codes", url: "/admin/access-codes", icon: KeyRound },
+      { title: "Plan requests", url: "/admin/plan-requests", icon: Inbox },
+      { title: "Invoices", url: "/admin/invoices", icon: Receipt },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { title: "Settings", url: "/settings", icon: Settings },
+    ],
+  },
+];
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -50,7 +59,8 @@ export function AppSidebar() {
     navigate({ to: "/auth", replace: true });
   }
 
-  const groups = isAdmin ? [...clientGroups, adminGroup] : clientGroups;
+  // Panels are strictly separate — admins see only admin nav, clients see only client nav.
+  const groups = isAdmin ? adminGroups : clientGroups;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">

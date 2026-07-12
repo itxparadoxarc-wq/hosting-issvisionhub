@@ -108,7 +108,7 @@ export const createClientAccount = createServerFn({ method: "POST" })
       email,
       password: data.password,
       email_confirm: true,
-      user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client" },
+      user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client", admin_provisioned: true },
     });
     if (error) throw new Error(error.message);
     // Fill in extra billing/vercel/contact fields on the profile row (created by trigger).
@@ -135,7 +135,7 @@ export const createAdminAccount = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: data.email, password: data.password, email_confirm: true,
-      user_metadata: { full_name: data.full_name, role: "admin" },
+      user_metadata: { full_name: data.full_name, role: "admin", admin_provisioned: true },
     });
     if (error) throw new Error(error.message);
     // Elevate role (trigger installs 'client' by default).
