@@ -306,7 +306,6 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
           company: company || undefined,
           phone: phone || undefined,
           whatsapp: whatsapp || undefined,
-          vercel_project_name: vercelProject || undefined,
           plan_label: planLabel || undefined,
           monthly_amount_cents: amountCents,
           currency: currency || "PKR",
