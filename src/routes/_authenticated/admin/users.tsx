@@ -14,8 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles,
+  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail,
 } from "lucide-react";
+import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
   resetUserPassword, deleteUserAccount,
@@ -183,26 +184,47 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
         {row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleString() : "Never"}
       </td>
       <td className="p-3 text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={toggleRole}>
-              <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={toggleActive}>
-              <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={doReset}>
-              <KeyRound className="mr-2 h-4 w-4" /> Reset password
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
-              <Trash2 className="mr-2 h-4 w-4" /> Delete account
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center justify-end gap-1">
+          {(row as { whatsapp?: string | null }).whatsapp && (
+            <a
+              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS VisionHub 👋`) ?? "#"}
+              target="_blank" rel="noopener noreferrer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-400 hover:bg-emerald-500/10"
+              title="Message on WhatsApp"
+            >
+              <MessageCircle className="h-4 w-4" />
+            </a>
+          )}
+          {row.email && (
+            <a
+              href={mailtoLink("ISS VisionHub — Hosting update")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-background/60 hover:text-foreground"
+              title="Email"
+            >
+              <Mail className="h-4 w-4" />
+            </a>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={toggleRole}>
+                <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleActive}>
+                <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={doReset}>
+                <KeyRound className="mr-2 h-4 w-4" /> Reset password
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
+                <Trash2 className="mr-2 h-4 w-4" /> Delete account
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </td>
     </tr>
   );
@@ -231,6 +253,8 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const [currency, setCurrency] = useState("PKR");
   const [billingStart, setBillingStart] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [phone, setPhone] = useState("");
   const [createdInfo, setCreatedInfo] = useState<{ email: string; password: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
@@ -239,6 +263,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setPassword(generatePassword()); setCreatedInfo(null);
     setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
+    setWhatsapp(""); setPhone("");
   }
 
   async function submit() {
@@ -250,6 +275,8 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
         const res = await createClient({ data: {
           domain, password, full_name: fullName,
           company: company || undefined,
+          phone: phone || undefined,
+          whatsapp: whatsapp || undefined,
           vercel_project_name: vercelProject || undefined,
           plan_label: planLabel || undefined,
           monthly_amount_cents: amountCents,
@@ -314,6 +341,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
                 <Fld label="Vercel project name" placeholder="acme-site" value={vercelProject} onChange={setVercelProject} />
+                <div className="grid grid-cols-2 gap-3">
+                  <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
+                  <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
+                </div>
                 <div className="grid grid-cols-3 gap-3">
                   <Fld label="Plan label" placeholder="Business" value={planLabel} onChange={setPlanLabel} />
                   <Fld label="Monthly amount" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />

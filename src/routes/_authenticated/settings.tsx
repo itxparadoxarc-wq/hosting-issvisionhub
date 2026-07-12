@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { User as UserIcon, Save, Mail, Building2, Phone, Globe2, KeyRound, ShieldCheck, Palette } from "lucide-react";
+import { User as UserIcon, Save, Mail, Building2, Phone, Globe2, KeyRound, ShieldCheck, Palette, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ function SettingsPage() {
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [saving, setSaving] = useState(false);
 
@@ -46,6 +47,7 @@ function SettingsPage() {
         setFullName(p.full_name ?? "");
         setCompany(p.company ?? "");
         setPhone(p.phone ?? "");
+        setWhatsapp((p as { whatsapp?: string | null }).whatsapp ?? "");
         setTimezone(p.timezone ?? "UTC");
       }
       setLoading(false);
@@ -57,8 +59,8 @@ function SettingsPage() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) { setSaving(false); return; }
     const { error } = await supabase.from("profiles").update({
-      full_name: fullName, company, phone, timezone,
-    }).eq("id", data.user.id);
+      full_name: fullName, company, phone, whatsapp, timezone,
+    } as never).eq("id", data.user.id);
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Profile saved");
@@ -112,7 +114,10 @@ function SettingsPage() {
                   <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc." />
                 </Field>
                 <Field icon={Phone} label="Phone">
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 555 123 4567" />
+                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+92 300 123 4567" />
+                </Field>
+                <Field icon={MessageCircle} label="WhatsApp (for ISS VisionHub team)">
+                  <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+92 300 123 4567" />
                 </Field>
                 <Field icon={Globe2} label="Timezone">
                   <Select value={timezone} onValueChange={setTimezone}>

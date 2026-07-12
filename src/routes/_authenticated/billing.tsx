@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
+import { ContactCard } from "@/components/contact/ContactCard";
 
 type Invoice = Tables<"invoices">;
 type Profile = Tables<"profiles">;
@@ -170,6 +171,12 @@ function BillingPage() {
           )}
         </Card>
       </section>
+
+      <ContactCard
+        title="Billing questions?"
+        subject={`Billing help — ${profile?.client_domain ?? "my account"}`}
+        prefill={`Hi ISS VisionHub, I have a question about my hosting invoice for ${profile?.client_domain ?? "my site"}.`}
+      />
     </div>
   );
 }

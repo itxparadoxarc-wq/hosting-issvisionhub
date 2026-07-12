@@ -59,6 +59,8 @@ export const listAllUsers = createServerFn({ method: "GET" })
           card_last4: p.card_last4,
           card_brand: p.card_brand,
           is_active: p.is_active,
+          phone: p.phone,
+          whatsapp: (p as { whatsapp?: string | null }).whatsapp ?? null,
           role,
           created_at: p.created_at,
           last_sign_in_at: a?.last_sign_in_at ?? null,
@@ -74,6 +76,8 @@ export const createClientAccount = createServerFn({ method: "POST" })
     password: string;
     full_name: string;
     company?: string;
+    phone?: string;
+    whatsapp?: string;
     vercel_project_name?: string;
     plan_label?: string;
     monthly_amount_cents?: number;
@@ -85,6 +89,8 @@ export const createClientAccount = createServerFn({ method: "POST" })
       password: z.string().min(8),
       full_name: z.string().min(1),
       company: z.string().optional(),
+      phone: z.string().optional(),
+      whatsapp: z.string().optional(),
       vercel_project_name: z.string().optional(),
       plan_label: z.string().optional(),
       monthly_amount_cents: z.number().int().nonnegative().optional(),
@@ -105,17 +111,17 @@ export const createClientAccount = createServerFn({ method: "POST" })
       user_metadata: { full_name: data.full_name, company: data.company ?? "", client_domain: domain, role: "client" },
     });
     if (error) throw new Error(error.message);
-    // Fill in extra billing/vercel fields on the profile row (created by trigger).
-    if (data.vercel_project_name || data.plan_label || data.monthly_amount_cents || data.billing_start_date) {
-      await supabaseAdmin.from("profiles").update({
-        vercel_project_name: data.vercel_project_name ?? null,
-        plan_label: data.plan_label ?? null,
-        monthly_amount_cents: data.monthly_amount_cents ?? null,
-        currency: data.currency ?? "PKR",
-        billing_start_date: data.billing_start_date ?? null,
-        next_billing_date: data.billing_start_date ?? null,
-      }).eq("id", created.user!.id);
-    }
+    // Fill in extra billing/vercel/contact fields on the profile row (created by trigger).
+    await supabaseAdmin.from("profiles").update({
+      phone: data.phone ?? null,
+      whatsapp: data.whatsapp ?? null,
+      vercel_project_name: data.vercel_project_name ?? null,
+      plan_label: data.plan_label ?? null,
+      monthly_amount_cents: data.monthly_amount_cents ?? null,
+      currency: data.currency ?? "PKR",
+      billing_start_date: data.billing_start_date ?? null,
+      next_billing_date: data.billing_start_date ?? null,
+    } as never).eq("id", created.user!.id);
     return { id: created.user!.id, email, domain };
   });
 
@@ -144,6 +150,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     user_id: string;
     full_name?: string;
     company?: string | null;
+    phone?: string | null;
+    whatsapp?: string | null;
     vercel_project_name?: string | null;
     plan_label?: string | null;
     monthly_amount_cents?: number | null;
@@ -156,6 +164,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
       user_id: z.string().uuid(),
       full_name: z.string().optional(),
       company: z.string().nullable().optional(),
+      phone: z.string().nullable().optional(),
+      whatsapp: z.string().nullable().optional(),
       vercel_project_name: z.string().nullable().optional(),
       plan_label: z.string().nullable().optional(),
       monthly_amount_cents: z.number().int().nonnegative().nullable().optional(),
@@ -169,7 +179,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     await requireAdmin(context as AuthCtx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const patch: Record<string, unknown> = {};
-    for (const k of ["full_name","company","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
+    for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
     }
     const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);

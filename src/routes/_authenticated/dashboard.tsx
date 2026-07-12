@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getVercelDeployments, getVercelProject, getVercelDomains } from "@/lib/vercel.functions";
 import type { Tables } from "@/integrations/supabase/types";
+import { ContactCard, WhatsAppFab } from "@/components/contact/ContactCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — ISS VisionHub Portal" }] }),
@@ -216,6 +217,14 @@ function DashboardPage() {
           )}
         </Card>
       </div>
+
+      <ContactCard
+        title="Need a hand with your site?"
+        subject={`Hosting support — ${profile?.client_domain ?? profile?.vercel_project_name ?? "my site"}`}
+        prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`}
+      />
+
+      <WhatsAppFab prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`} />
     </div>
   );
 }
