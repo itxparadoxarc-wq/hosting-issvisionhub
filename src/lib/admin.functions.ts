@@ -410,3 +410,43 @@ export const deleteInvoice = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/* Client submits payment proof for their own invoice. */
+export const submitPaymentProof = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { invoice_id: string; payment_method: string; payment_reference: string; note?: string }) =>
+    z.object({
+      invoice_id: z.string().uuid(),
+      payment_method: z.string().min(2).max(60),
+      payment_reference: z.string().min(2).max(120),
+      note: z.string().max(500).optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthCtx;
+    const { data: inv, error: fErr } = await ctx.supabase
+      .from("invoices").select("id,user_id,invoice_number,amount,currency,description")
+      .eq("id", data.invoice_id).maybeSingle();
+    if (fErr || !inv) throw new Error("Invoice not found");
+    if (inv.user_id !== ctx.userId) throw new Error("Forbidden");
+
+    const { error } = await ctx.supabase.from("invoices").update({
+      status: "submitted",
+      payment_method: data.payment_method,
+      payment_reference: data.payment_reference,
+    }).eq("id", data.invoice_id);
+    if (error) throw new Error(error.message);
+
+    // Notify all admins
+    const { data: admins } = await ctx.supabase.from("user_roles").select("user_id").eq("role", "admin");
+    if (admins?.length) {
+      await ctx.supabase.from("notifications").insert(admins.map((a: { user_id: string }) => ({
+        user_id: a.user_id,
+        type: "payment_submitted",
+        title: `Payment submitted — ${inv.invoice_number}`,
+        body: `${data.payment_method} · Ref ${data.payment_reference}${data.note ? ` — ${data.note}` : ""}`,
+        link: "/admin/invoices",
+      })));
+    }
+    return { ok: true };
+  });
