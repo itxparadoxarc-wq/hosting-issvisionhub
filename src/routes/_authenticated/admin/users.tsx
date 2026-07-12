@@ -68,7 +68,7 @@ function AdminUsersPage() {
               Account <span className="text-gradient-brand">management</span>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Create client and admin accounts, reset passwords, promote or disable users.
+              Prepare client and admin activation codes, manage roles, and link hosted websites.
             </p>
           </div>
           <CreateAccountDialog onDone={load} />
@@ -394,8 +394,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Leave blank to link later. If set, the project must exist in your connected Vercel account —
-                    invalid slugs are rejected on save.
+                    Leave blank to link later. When the Vercel token is available, the slug is verified before saving.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
