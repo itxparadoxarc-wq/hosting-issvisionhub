@@ -171,6 +171,12 @@ function BillingPage() {
           )}
         </Card>
       </section>
+
+      <ContactCard
+        title="Billing questions?"
+        subject={`Billing help — ${profile?.client_domain ?? "my account"}`}
+        prefill={`Hi ISS VisionHub, I have a question about my hosting invoice for ${profile?.client_domain ?? "my site"}.`}
+      />
     </div>
   );
 }
