@@ -178,7 +178,12 @@ function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: (
   const setStatus = useServerFn(setInvoiceStatus);
   const del = useServerFn(deleteInvoice);
   async function change(status: "pending" | "paid" | "failed" | "cancelled") {
-    try { await setStatus({ data: { invoice_id: invoice.id, status } }); toast.success(`Marked ${status}`); onChanged(); }
+    try {
+      const res = await setStatus({ data: { invoice_id: invoice.id, status } });
+      const sent = res.emailReceipts?.reduce((sum, r) => sum + r.recipients.length, 0) ?? 0;
+      toast.success(sent ? `Marked ${status} — email sent to ${sent} recipient${sent > 1 ? "s" : ""}` : `Marked ${status}`);
+      onChanged();
+    }
     catch (e) { toast.error((e as Error).message); }
   }
   async function remove() {
@@ -230,14 +235,16 @@ function CreateInvoiceDialog({ clients, plans, onCreated }: { clients: Profile[]
     if (!amount || Number(amount) <= 0) return toast.error("Enter a valid amount");
     setSaving(true);
     try {
-      await create({ data: {
+      const res = await create({ data: {
         user_id: userId,
         amount: Number(amount),
         currency,
         description: description || undefined,
         due_date: dueDate || null,
       }});
-      toast.success("Invoice created and client notified");
+      const sent = res.emailReceipts?.reduce((sum, r) => sum + r.recipients.length, 0) ?? 0;
+      const ids = res.emailReceipts?.map((r) => r.id).filter(Boolean).join(", ");
+      toast.success(sent ? `Invoice created — email sent to ${sent} recipient${sent > 1 ? "s" : ""}${ids ? ` (${ids})` : ""}` : "Invoice created");
       setOpen(false); setUserId(""); setPlanSlug(""); setAmount(""); setDescription(""); setDueDate("");
       onCreated();
     } catch (e) { toast.error((e as Error).message); }
