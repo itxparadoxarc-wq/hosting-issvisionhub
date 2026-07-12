@@ -364,25 +364,21 @@ export const createInvoice = createServerFn({ method: "POST" })
       link: "/billing",
     });
 
-    // Branded email via Resend — fire and forget so failures don't block invoice creation.
-    const resendKey = process.env.RESEND_API_KEY;
-    const clientEmail = (clientProfile as { email?: string | null } | null)?.email ?? null;
-    if (resendKey && clientEmail) {
-      const siteOrigin = process.env.PUBLIC_APP_URL || "https://hosting.issvisionhub.online";
-      const html = `<!doctype html><html><body style="margin:0;background:#050B1F;font-family:Inter,Arial,sans-serif;color:#E6EEF8;"><div style="max-width:560px;margin:0 auto;padding:32px 24px;"><div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div><div style="background:#0B1530;border:1px solid #1E293B;border-radius:16px;padding:32px;"><h1 style="font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;margin:0 0 12px;color:#F8FAFC;">New invoice ready</h1><p style="font-size:15px;line-height:1.6;color:#CBD5E1;margin:0 0 16px;">Hi ${clientProfile?.full_name ?? "there"}, your latest hosting invoice is ready.</p><div style="background:#050B1F;border:1px solid #1E293B;border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#E6EEF8;"><div><span style="color:#64748B;">Invoice:</span> ${row.invoice_number}</div><div style="margin-top:6px;"><span style="color:#64748B;">Amount:</span> ${amountLabel}</div>${dueLabel ? `<div style="margin-top:6px;"><span style="color:#64748B;">Due:</span> ${dueLabel}</div>` : ""}${data.description ? `<div style="margin-top:6px;"><span style="color:#64748B;">For:</span> ${data.description}</div>` : ""}</div><div style="margin-top:24px;"><a href="${siteOrigin}/billing" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:12px 20px;border-radius:10px;text-decoration:none;">View & pay invoice</a></div><p style="margin-top:20px;font-size:13px;color:#94A3B8;">Bank / JazzCash / Easypaisa details are shown in your portal. After payment, submit the transaction reference so we can confirm it quickly.</p></div><p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p></div></body></html>`;
-      try {
-        await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from: process.env.RESEND_FROM_EMAIL || "ISS VisionHub Billing <security@issvisionhub.online>",
-            to: [clientEmail],
-            subject: `New invoice ${row.invoice_number} — ${amountLabel}`,
-            html,
-          }),
-        });
-      } catch { /* swallow email errors */ }
-    }
+    // Branded emails — client + admins
+    try {
+      const notify = await import("./notify.server");
+      const client = (clientProfile as { email?: string | null; full_name?: string | null; client_domain?: string | null } | null) ?? {};
+      const invLike = { invoice_number: row.invoice_number, amount: data.amount, currency, description: data.description ?? null, due_date: data.due_date ?? null };
+      if (client.email) {
+        const t = notify.emailInvoiceCreated(invLike, client);
+        await notify.sendResend(client.email, t.subject, t.html);
+      }
+      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (admins.length) {
+        const t = notify.emailNewInvoiceToAdmin(invLike, client);
+        await notify.sendResend(admins, t.subject, t.html);
+      }
+    } catch (e) { console.error("[createInvoice] email error", (e as Error).message); }
 
     return { id: row.id, invoice_number: row.invoice_number };
   });
@@ -395,8 +391,31 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
-    const { error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id);
+    const { data: updated, error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id).select("*").maybeSingle();
     if (error) throw new Error(error.message);
+    if (updated) {
+      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", updated.user_id).maybeSingle();
+      // In-app notification for client
+      const label = data.status === "paid" ? "Payment confirmed" : data.status === "failed" ? "Payment failed" : data.status === "cancelled" ? "Invoice cancelled" : "Invoice updated";
+      await ctx.supabase.from("notifications").insert({
+        user_id: updated.user_id,
+        type: "invoice",
+        title: `${label} — ${updated.invoice_number}`,
+        body: `${updated.currency} ${Number(updated.amount).toLocaleString()}`,
+        link: "/billing",
+      });
+      try {
+        const notify = await import("./notify.server");
+        const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
+        if (c.email) {
+          const t = data.status === "paid" ? notify.emailInvoicePaid(updated, c)
+                  : data.status === "failed" ? notify.emailInvoiceFailed(updated, c)
+                  : data.status === "cancelled" ? notify.emailInvoiceCancelled(updated, c)
+                  : null;
+          if (t) await notify.sendResend(c.email, t.subject, t.html);
+        }
+      } catch (e) { console.error("[setInvoiceStatus] email error", (e as Error).message); }
+    }
     return { ok: true };
   });
 
@@ -448,5 +467,23 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
         link: "/admin/invoices",
       })));
     }
+
+    // Branded emails to client + admins
+    try {
+      const notify = await import("./notify.server");
+      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", ctx.userId).maybeSingle();
+      const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
+      const invLike = { ...inv, payment_method: data.payment_method, payment_reference: data.payment_reference };
+      if (c.email) {
+        const t = notify.emailPaymentSubmittedToClient(invLike, c);
+        await notify.sendResend(c.email, t.subject, t.html);
+      }
+      const adminList = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (adminList.length) {
+        const t = notify.emailPaymentSubmittedToAdmin(invLike, c);
+        await notify.sendResend(adminList, t.subject, t.html);
+      }
+    } catch (e) { console.error("[submitPaymentProof] email error", (e as Error).message); }
+
     return { ok: true };
   });
