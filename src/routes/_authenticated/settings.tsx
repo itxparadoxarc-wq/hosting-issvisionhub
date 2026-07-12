@@ -47,6 +47,7 @@ function SettingsPage() {
         setFullName(p.full_name ?? "");
         setCompany(p.company ?? "");
         setPhone(p.phone ?? "");
+        setWhatsapp((p as { whatsapp?: string | null }).whatsapp ?? "");
         setTimezone(p.timezone ?? "UTC");
       }
       setLoading(false);
