@@ -1,33 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-type AuthCtx = {
-  supabase: {
-    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-    from: (table: string) => any;
-  };
-  userId: string;
-};
-
-async function requireAdmin(context: unknown) {
-  const ctx = context as AuthCtx;
-  const { data, error } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
-  if (error) throw new Error(error.message ?? "Role check failed");
-  if (!data) throw new Error("Forbidden: admin role required");
-}
-
-function generateCode() {
-  const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const bytes = new Uint32Array(12);
-  crypto.getRandomValues(bytes);
-  let out = "";
-  for (let i = 0; i < 12; i++) {
-    out += alpha[bytes[i] % alpha.length];
-    if (i === 3 || i === 7) out += "-";
-  }
-  return out; // e.g. AB3K-9QMR-XZ2P
-}
+import { requireAdmin, type AuthCtx } from "./admin.server";
 
 export const listAccessCodes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -57,7 +31,14 @@ export const createAccessCode = createServerFn({ method: "POST" })
     const expires = data.expires_in_hours
       ? new Date(Date.now() + data.expires_in_hours * 3600_000).toISOString()
       : null;
-    const code = generateCode();
+    const alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint32Array(12);
+    crypto.getRandomValues(bytes);
+    let code = "";
+    for (let i = 0; i < 12; i++) {
+      code += alpha[bytes[i] % alpha.length];
+      if (i === 3 || i === 7) code += "-";
+    }
     const { data: row, error } = await ctx.supabase
       .from("access_codes")
       .insert({
