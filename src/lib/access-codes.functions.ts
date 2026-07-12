@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 type AuthCtx = {
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+    from: (table: string) => any;
   };
   userId: string;
 };
@@ -32,8 +33,8 @@ export const listAccessCodes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
+    const ctx = context as AuthCtx;
+    const { data, error } = await ctx.supabase
       .from("access_codes")
       .select("*")
       .order("created_at", { ascending: false });
@@ -53,12 +54,11 @@ export const createAccessCode = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const ctx = context as AuthCtx;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const expires = data.expires_in_hours
       ? new Date(Date.now() + data.expires_in_hours * 3600_000).toISOString()
       : null;
     const code = generateCode();
-    const { data: row, error } = await supabaseAdmin
+    const { data: row, error } = await ctx.supabase
       .from("access_codes")
       .insert({
         code,
@@ -78,8 +78,8 @@ export const deleteAccessCode = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("access_codes").delete().eq("id", data.id);
+    const ctx = context as AuthCtx;
+    const { error } = await ctx.supabase.from("access_codes").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

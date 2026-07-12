@@ -13,9 +13,14 @@ type AuthCtx = {
 
 const VERCEL_API = "https://api.vercel.com";
 
-function vercelFetch(path: string, init: RequestInit = {}) {
+async function vercelFetch(path: string, init: RequestInit = {}) {
   const token = process.env.VERCEL_API_TOKEN;
-  if (!token) throw new Error("VERCEL_API_TOKEN not configured");
+  if (!token) {
+    return new Response(JSON.stringify({ error: "Hosting telemetry is not connected yet." }), {
+      status: 503,
+      headers: { "content-type": "application/json" },
+    });
+  }
   const team = process.env.VERCEL_TEAM_ID;
   const url = new URL(path.startsWith("http") ? path : `${VERCEL_API}${path}`);
   if (team && !url.searchParams.has("teamId")) url.searchParams.set("teamId", team);
