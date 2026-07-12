@@ -22,6 +22,33 @@ function emailFromDomain(domain: string, suffix: string) {
   return `${local}@${suffix}`;
 }
 
+/**
+ * Verify a Vercel project name exists in the connected account/team
+ * before we persist it on a client profile. Prevents typos, unowned
+ * project names, and cross-tenant impersonation via the linking field.
+ */
+async function assertVercelProjectExists(projectName: string): Promise<{ name: string; id: string }> {
+  const token = process.env.VERCEL_API_TOKEN;
+  if (!token) throw new Error("Vercel is not connected on the server (missing VERCEL_API_TOKEN).");
+  const team = process.env.VERCEL_TEAM_ID;
+  const url = new URL(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectName)}`);
+  if (team) url.searchParams.set("teamId", team);
+  const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404) {
+    throw new Error(`Vercel project "${projectName}" was not found. Copy the exact project slug from Vercel → Project → Settings → General.`);
+  }
+  if (res.status === 403) {
+    throw new Error(`Vercel rejected the request (403). Your API token cannot access "${projectName}" — check VERCEL_TEAM_ID and token scope.`);
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Vercel API error ${res.status}: ${text.slice(0, 200)}`);
+  }
+  const proj = (await res.json()) as { id?: string; name?: string };
+  if (!proj?.id || !proj?.name) throw new Error("Vercel returned an invalid project payload.");
+  return { id: proj.id, name: proj.name };
+}
+
 /* -----------------------------------------------------------------
  * Users listing & CRUD
  * ----------------------------------------------------------------- */
