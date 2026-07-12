@@ -14,6 +14,12 @@ type SupabaseLike = {
 
 const BRAND_HEAD = `<div style="text-align:center;margin-bottom:24px;"><span style="font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#38BDF8,#34D399);-webkit-background-clip:text;color:transparent;">ISS VisionHub</span></div>`;
 const BRAND_FOOT = `<p style="text-align:center;margin-top:24px;font-size:12px;color:#64748B;">© ISS VisionHub — Turning Vision into Success</p>`;
+const SECURITY_FROM = "ISS VisionHub Security <security@issvisionhub.online>";
+
+function fromAddress() {
+  // Keep account and invoice emails on the verified security sender regardless of stale deployment env values.
+  return SECURITY_FROM;
+}
 
 function shell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) {
   const cta = ctaLabel && ctaUrl
@@ -28,13 +34,13 @@ function detailBlock(rows: Array<[string, string]>) {
     .join("")}</div>`;
 }
 
-export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string }> {
+export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string; recipients: string[] }> {
   const key = process.env.RESEND_API_KEY_CURRENT || process.env.RESEND_API_KEY_OVERRIDE || process.env.RESEND_API_KEY;
   if (!key) throw new Error("Resend API key is not configured");
   const recipients = Array.isArray(to) ? to : [to];
   const clean = recipients.filter((e): e is string => typeof e === "string" && e.includes("@"));
   if (!clean.length) throw new Error("No valid email recipient was found");
-  const from = process.env.RESEND_FROM_EMAIL || "ISS VisionHub Security <security@issvisionhub.online>";
+  const from = fromAddress();
   try {
     console.info(`[notify] sending email to ${clean.length} recipient(s): ${subject}`);
     const res = await fetch("https://api.resend.com/emails", {
@@ -50,13 +56,14 @@ export async function sendResend(to: string | string[], subject: string, html: s
         to: clean,
         subject,
         html,
+        reply_to: "support@issvisionhub.online",
       }),
     });
     const body = await res.text();
     if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
     const parsed = body ? JSON.parse(body) as { id?: string } : {};
     console.info(`[notify] email accepted by Resend${parsed.id ? ` (${parsed.id})` : ""}`);
-    return { sent: clean.length, id: parsed.id };
+    return { sent: clean.length, id: parsed.id, recipients: clean };
   } catch (e) {
     console.error("[notify] Resend threw", (e as Error).message);
     throw e;
