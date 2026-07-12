@@ -3,6 +3,29 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertVercelProjectExists, emailFromDomain, invoiceNumber, requireAdmin, sanitizeDomain, type AuthCtx } from "./admin.server";
 
+type ProfileRow = {
+  id: string;
+  email?: string | null;
+  full_name: string | null;
+  company: string | null;
+  client_domain: string | null;
+  vercel_project_name: string | null;
+  plan_label: string | null;
+  monthly_amount_cents: number | null;
+  currency: string | null;
+  billing_start_date: string | null;
+  next_billing_date: string | null;
+  billing_status: string | null;
+  card_last4: string | null;
+  card_brand: string | null;
+  is_active: boolean;
+  phone: string | null;
+  whatsapp?: string | null;
+  created_at: string;
+};
+
+type RoleRow = { user_id: string; role: "admin" | "client" };
+
 /* -----------------------------------------------------------------
  * Users listing & CRUD
  * ----------------------------------------------------------------- */
@@ -18,8 +41,8 @@ export const listAllUsers = createServerFn({ method: "GET" })
     ]);
     if (profilesRes.error) throw new Error(profilesRes.error.message);
     if (rolesRes.error) throw new Error(rolesRes.error.message);
-    const profiles = profilesRes.data ?? [];
-    const roles = rolesRes.data ?? [];
+    const profiles = (profilesRes.data ?? []) as ProfileRow[];
+    const roles = (rolesRes.data ?? []) as RoleRow[];
     return {
       users: profiles.map((p) => {
         const role = roles.find((r) => r.user_id === p.id)?.role ?? "client";

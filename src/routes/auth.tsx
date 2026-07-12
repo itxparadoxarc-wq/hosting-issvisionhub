@@ -75,15 +75,17 @@ function AuthPage() {
     const parsed = signInSchema.safeParse({ email: fd.get("email"), password: fd.get("password") });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setLoading(true);
-    const { error } = await supabase.auth
+    const { data: signInData, error } = await supabase.auth
       .signInWithPassword(parsed.data)
       .catch((err) => ({ data: null, error: err }));
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
+    const userId = signInData?.user?.id ?? (await supabase.auth.getSession()).data.session?.user.id;
+    if (!userId) return toast.error("Sign in failed. Please try again.");
     const { data: profile } = await supabase
       .from("profiles")
       .select("is_active")
-      .eq("id", (await supabase.auth.getSession()).data.session?.user.id)
+      .eq("id", userId)
       .maybeSingle();
     if (!profile?.is_active) {
       await supabase.auth.signOut({ scope: "local" });
