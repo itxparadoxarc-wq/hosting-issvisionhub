@@ -21,6 +21,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedAdminPlanRequestsRouteImport } from './routes/_authenticated/admin/plan-requests'
 import { Route as AuthenticatedAdminInvoicesRouteImport } from './routes/_authenticated/admin/invoices'
+import { Route as AuthenticatedAdminAccessCodesRouteImport } from './routes/_authenticated/admin/access-codes'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -83,6 +84,12 @@ const AuthenticatedAdminInvoicesRoute =
     path: '/invoices',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminAccessCodesRoute =
+  AuthenticatedAdminAccessCodesRouteImport.update({
+    id: '/access-codes',
+    path: '/access-codes',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/admin/access-codes': typeof AuthenticatedAdminAccessCodesRoute
   '/admin/invoices': typeof AuthenticatedAdminInvoicesRoute
   '/admin/plan-requests': typeof AuthenticatedAdminPlanRequestsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -104,6 +112,7 @@ export interface FileRoutesByTo {
   '/billing': typeof AuthenticatedBillingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/admin/access-codes': typeof AuthenticatedAdminAccessCodesRoute
   '/admin/invoices': typeof AuthenticatedAdminInvoicesRoute
   '/admin/plan-requests': typeof AuthenticatedAdminPlanRequestsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -119,6 +128,7 @@ export interface FileRoutesById {
   '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/admin/access-codes': typeof AuthenticatedAdminAccessCodesRoute
   '/_authenticated/admin/invoices': typeof AuthenticatedAdminInvoicesRoute
   '/_authenticated/admin/plan-requests': typeof AuthenticatedAdminPlanRequestsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/dashboard'
     | '/settings'
+    | '/admin/access-codes'
     | '/admin/invoices'
     | '/admin/plan-requests'
     | '/admin/users'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/dashboard'
     | '/settings'
+    | '/admin/access-codes'
     | '/admin/invoices'
     | '/admin/plan-requests'
     | '/admin/users'
@@ -160,6 +172,7 @@ export interface FileRouteTypes {
     | '/_authenticated/billing'
     | '/_authenticated/dashboard'
     | '/_authenticated/settings'
+    | '/_authenticated/admin/access-codes'
     | '/_authenticated/admin/invoices'
     | '/_authenticated/admin/plan-requests'
     | '/_authenticated/admin/users'
@@ -259,10 +272,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInvoicesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/access-codes': {
+      id: '/_authenticated/admin/access-codes'
+      path: '/access-codes'
+      fullPath: '/admin/access-codes'
+      preLoaderRoute: typeof AuthenticatedAdminAccessCodesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
   }
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminAccessCodesRoute: typeof AuthenticatedAdminAccessCodesRoute
   AuthenticatedAdminInvoicesRoute: typeof AuthenticatedAdminInvoicesRoute
   AuthenticatedAdminPlanRequestsRoute: typeof AuthenticatedAdminPlanRequestsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
@@ -271,6 +292,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminAccessCodesRoute: AuthenticatedAdminAccessCodesRoute,
     AuthenticatedAdminInvoicesRoute: AuthenticatedAdminInvoicesRoute,
     AuthenticatedAdminPlanRequestsRoute: AuthenticatedAdminPlanRequestsRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
