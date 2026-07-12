@@ -51,7 +51,7 @@ function AdminInvoicesPage() {
       await load();
       const [aps, pls] = await Promise.all([
         supabase.from("profiles").select("id,full_name,client_domain").order("created_at", { ascending: false }),
-        supabase.from("hosting_plans").select("id,slug,name,price_monthly").eq("is_active", true).order("sort_order"),
+        supabase.from("hosting_plans").select("id,slug,name,price_monthly,currency").eq("is_active", true).order("sort_order"),
       ]);
       setAllProfiles(aps.data ?? []);
       setPlans(pls.data ?? []);
