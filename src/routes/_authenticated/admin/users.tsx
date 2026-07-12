@@ -241,6 +241,7 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setPassword(generatePassword()); setCreatedInfo(null);
     setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
+    setWhatsapp(""); setPhone("");
   }
 
   async function submit() {
