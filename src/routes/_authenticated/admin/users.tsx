@@ -82,8 +82,15 @@ function AdminUsersPage() {
         </div>
       </div>
 
-      <Card className="border-border bg-card p-4 shadow-card">
-        <div className="flex items-center gap-2">
+      <Card className="border-border bg-card p-4 shadow-card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={roleFilter} onValueChange={(v) => setRoleFilter(v as typeof roleFilter)}>
+          <TabsList>
+            <TabsTrigger value="clients">Clients</TabsTrigger>
+            <TabsTrigger value="admins">Admins</TabsTrigger>
+            <TabsTrigger value="all">All</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2 flex-1 sm:max-w-md">
           <Search className="h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by email, name or domain…"
