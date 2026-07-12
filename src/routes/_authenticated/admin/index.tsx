@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Card } from "@/components/ui/card";
-import { ShieldCheck, Users, Receipt, ArrowRight, CircleDollarSign, Activity } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck, Users, Receipt, ArrowRight, CircleDollarSign, Activity, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { sendResendTestEmail } from "@/lib/email.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Admin — ISS VisionHub Portal" }] }),
@@ -11,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 
 function AdminHome() {
   const [stats, setStats] = useState<{ clients?: number; invoices?: number; mrrCents?: number }>({});
+  const [testingEmail, setTestingEmail] = useState(false);
+  const testEmail = useServerFn(sendResendTestEmail);
 
   useEffect(() => {
     (async () => {
@@ -28,6 +34,18 @@ function AdminHome() {
     { to: "/admin/users", icon: Users, label: "Clients", desc: "Create client accounts, set website domains, and manage monthly billing" },
     { to: "/admin/invoices", icon: Receipt, label: "Invoices", desc: "Issue and track monthly invoices" },
   ];
+
+  async function sendTest() {
+    setTestingEmail(true);
+    try {
+      const res = await testEmail();
+      toast.success(res.id ? `Test email sent (${res.id})` : "Test email sent");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Email test failed");
+    } finally {
+      setTestingEmail(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -67,6 +85,23 @@ function AdminHome() {
           </Link>
         ))}
       </div>
+
+      <Card className="border-border bg-card p-5 shadow-card">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-brand-soft ring-1 ring-inset ring-white/10">
+              <MailCheck className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-display text-base font-semibold">Email delivery check</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Send a real branded test email to your admin inbox.</p>
+            </div>
+          </div>
+          <Button onClick={sendTest} disabled={testingEmail} variant="outline">
+            {testingEmail ? "Sending…" : "Send test email"}
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }
