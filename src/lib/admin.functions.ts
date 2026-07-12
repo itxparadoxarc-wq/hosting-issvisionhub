@@ -217,9 +217,26 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
     }
+    // If admin is changing the linked Vercel project, verify it exists first.
+    if (typeof patch.vercel_project_name === "string" && patch.vercel_project_name.trim()) {
+      const proj = await assertVercelProjectExists((patch.vercel_project_name as string).trim());
+      patch.vercel_project_name = proj.name;
+    }
     const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/** Admin-only: pre-flight check a Vercel project name from the UI. */
+export const verifyVercelProject = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { project_name: string }) =>
+    z.object({ project_name: z.string().min(1).max(100) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as AuthCtx);
+    const proj = await assertVercelProjectExists(data.project_name.trim());
+    return { ok: true as const, id: proj.id, name: proj.name };
   });
 
 export const setUserActive = createServerFn({ method: "POST" })
