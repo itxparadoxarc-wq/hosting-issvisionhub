@@ -1,16 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CreditCard, Receipt, CircleDollarSign, ShieldCheck, Clock, CheckCircle2 } from "lucide-react";
+import { CreditCard, Receipt, CircleDollarSign, ShieldCheck, Clock, CheckCircle2, AlertTriangle, Upload, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { submitPaymentProof } from "@/lib/admin.functions";
 import type { Tables } from "@/integrations/supabase/types";
 import { ContactCard } from "@/components/contact/ContactCard";
 import { PaymentMethodsList } from "@/components/billing/PaymentMethodsList";
+import { supportWaLink } from "@/lib/contact";
 
 type Invoice = Tables<"invoices">;
 type Profile = Tables<"profiles">;
