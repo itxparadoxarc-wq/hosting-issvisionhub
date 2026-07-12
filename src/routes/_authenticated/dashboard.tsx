@@ -217,6 +217,14 @@ function DashboardPage() {
           )}
         </Card>
       </div>
+
+      <ContactCard
+        title="Need a hand with your site?"
+        subject={`Hosting support — ${profile?.client_domain ?? profile?.vercel_project_name ?? "my site"}`}
+        prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`}
+      />
+
+      <WhatsAppFab prefill={`Hi ISS VisionHub, I need help with ${profile?.client_domain ?? "my hosting"}.`} />
     </div>
   );
 }
