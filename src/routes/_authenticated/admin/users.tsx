@@ -251,6 +251,11 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
               <DropdownMenuItem onClick={doReset}>
                 <KeyRound className="mr-2 h-4 w-4" /> Reset password
               </DropdownMenuItem>
+              {row.role !== "admin" && (
+                <DropdownMenuItem onClick={linkVercel}>
+                  <Link2 className="mr-2 h-4 w-4" /> {row.vercel_project_name ? "Change Vercel link" : "Link Vercel project"}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
                 <Trash2 className="mr-2 h-4 w-4" /> Delete account
