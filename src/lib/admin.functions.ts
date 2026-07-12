@@ -357,13 +357,6 @@ export const createInvoice = createServerFn({ method: "POST" })
       }).select().single();
     if (error) throw new Error(error.message);
 
-    // Fetch the client so we can notify + email them.
-    const { data: clientProfile } = await ctx.supabase
-      .from("profiles")
-      .select("id,email,full_name,client_domain")
-      .eq("id", data.user_id)
-      .maybeSingle();
-
     const amountLabel = `${currency} ${Number(data.amount).toLocaleString()}`;
     const dueLabel = data.due_date ? new Date(data.due_date).toLocaleDateString() : null;
 
@@ -377,28 +370,14 @@ export const createInvoice = createServerFn({ method: "POST" })
     });
 
     // Branded emails — client + admins. Never swallow delivery failures; admins need to know immediately.
-    const emailReceipts: Array<{ kind: "client" | "admin"; id?: string; recipients: string[] }> = [];
     try {
-      const notify = await import("./notify.server");
-      const client = (clientProfile as { email?: string | null; full_name?: string | null; client_domain?: string | null } | null) ?? {};
-      const invLike = { invoice_number: row.invoice_number, amount: data.amount, currency, description: data.description ?? null, due_date: data.due_date ?? null };
-      if (client.email) {
-        const t = notify.emailInvoiceCreated(invLike, client);
-        const sent = await notify.sendResend(client.email, t.subject, t.html);
-        emailReceipts.push({ kind: "client", id: sent.id, recipients: sent.recipients });
-      }
-      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
-      if (admins.length) {
-        const t = notify.emailNewInvoiceToAdmin(invLike, client);
-        const sent = await notify.sendResend(admins, t.subject, t.html);
-        emailReceipts.push({ kind: "admin", id: sent.id, recipients: sent.recipients });
-      }
+      const { sendInvoiceCreatedEmails } = await import("./billing-email.server");
+      const emailReceipts = await sendInvoiceCreatedEmails(ctx, row);
+      return { id: row.id, invoice_number: row.invoice_number, emailReceipts };
     } catch (e) {
       console.error("[createInvoice] email error", (e as Error).message);
       throw new Error(`Invoice created, but email delivery failed: ${(e as Error).message}`);
     }
-
-    return { id: row.id, invoice_number: row.invoice_number, emailReceipts };
   });
 
 export const setInvoiceStatus = createServerFn({ method: "POST" })
@@ -413,7 +392,6 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const emailReceipts: Array<{ kind: "client" | "admin"; id?: string; recipients: string[] }> = [];
     if (updated) {
-      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", updated.user_id).maybeSingle();
       // In-app notification for client
       const label = data.status === "paid" ? "Payment confirmed" : data.status === "failed" ? "Payment failed" : data.status === "cancelled" ? "Invoice cancelled" : "Invoice updated";
       await ctx.supabase.from("notifications").insert({
@@ -423,33 +401,45 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
         body: `${updated.currency} ${Number(updated.amount).toLocaleString()}`,
         link: "/billing",
       });
-      try {
-        const notify = await import("./notify.server");
-        const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
-        if (c.email) {
-          const t = data.status === "paid" ? notify.emailInvoicePaid(updated, c)
-                  : data.status === "failed" ? notify.emailInvoiceFailed(updated, c)
-                  : data.status === "cancelled" ? notify.emailInvoiceCancelled(updated, c)
-                  : null;
-          if (t) {
-            const sent = await notify.sendResend(c.email, t.subject, t.html);
-            emailReceipts.push({ kind: "client", id: sent.id, recipients: sent.recipients });
-          }
+      if (data.status === "paid" || data.status === "failed" || data.status === "cancelled") {
+        try {
+          const { sendInvoiceStatusEmails } = await import("./billing-email.server");
+          emailReceipts.push(...await sendInvoiceStatusEmails(ctx, updated, data.status));
+        } catch (e) {
+          console.error("[setInvoiceStatus] email error", (e as Error).message);
+          throw new Error(`Status updated, but email delivery failed: ${(e as Error).message}`);
         }
-        if (data.status === "paid" || data.status === "failed" || data.status === "cancelled") {
-          const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
-          if (admins.length) {
-            const adminTemplate = notify.emailInvoiceStatusToAdmin(updated, c, data.status);
-            const sent = await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
-            emailReceipts.push({ kind: "admin", id: sent.id, recipients: sent.recipients });
-          }
-        }
-      } catch (e) {
-        console.error("[setInvoiceStatus] email error", (e as Error).message);
-        throw new Error(`Status updated, but email delivery failed: ${(e as Error).message}`);
       }
     }
     return { ok: true, emailReceipts };
+  });
+
+export const resendInvoiceEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { invoice_id: string }) => z.object({ invoice_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthCtx;
+    await requireAdmin(ctx);
+    const { data: invoice, error } = await ctx.supabase
+      .from("invoices")
+      .select("id,user_id,invoice_number,amount,currency,description,due_date,payment_method,payment_reference,status")
+      .eq("id", data.invoice_id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!invoice) throw new Error("Invoice not found");
+    try {
+      const { sendInvoiceCreatedEmails, sendInvoiceStatusEmails, sendPaymentSubmittedEmails } = await import("./billing-email.server");
+      const status = (invoice as { status?: string }).status;
+      const emailReceipts = status === "paid" || status === "failed" || status === "cancelled"
+        ? await sendInvoiceStatusEmails(ctx, invoice, status)
+        : status === "submitted"
+          ? await sendPaymentSubmittedEmails(ctx, invoice)
+          : await sendInvoiceCreatedEmails(ctx, invoice);
+      return { ok: true, emailReceipts };
+    } catch (e) {
+      console.error("[resendInvoiceEmail] email error", (e as Error).message);
+      throw new Error(`Email delivery failed: ${(e as Error).message}`);
+    }
   });
 
 export const deleteInvoice = createServerFn({ method: "POST" })
@@ -501,25 +491,13 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
       })));
     }
 
-    // Branded emails to client + admins
     try {
-      const notify = await import("./notify.server");
-      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", ctx.userId).maybeSingle();
-      const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
       const invLike = { ...inv, payment_method: data.payment_method, payment_reference: data.payment_reference };
-      if (c.email) {
-        const t = notify.emailPaymentSubmittedToClient(invLike, c);
-        await notify.sendResend(c.email, t.subject, t.html);
-      }
-      const adminList = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
-      if (adminList.length) {
-        const t = notify.emailPaymentSubmittedToAdmin(invLike, c);
-        await notify.sendResend(adminList, t.subject, t.html);
-      }
+      const { sendPaymentSubmittedEmails } = await import("./billing-email.server");
+      const emailReceipts = await sendPaymentSubmittedEmails(ctx, invLike);
+      return { ok: true, emailReceipts };
     } catch (e) {
       console.error("[submitPaymentProof] email error", (e as Error).message);
       throw new Error(`Payment proof saved, but email delivery failed: ${(e as Error).message}`);
     }
-
-    return { ok: true };
   });

@@ -16,8 +16,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { createInvoice, setInvoiceStatus, deleteInvoice } from "@/lib/admin.functions";
-import { Receipt, TrendingUp, DollarSign, CheckCircle2, Plus, MoreVertical } from "lucide-react";
+import { createInvoice, setInvoiceStatus, deleteInvoice, resendInvoiceEmail } from "@/lib/admin.functions";
+import { Receipt, TrendingUp, DollarSign, CheckCircle2, Plus, MoreVertical, Mail } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/admin/invoices")({
@@ -176,6 +176,7 @@ function StatTile({ icon: Icon, label, value, tone }: { icon: React.ComponentTyp
 
 function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: () => void }) {
   const setStatus = useServerFn(setInvoiceStatus);
+  const resendEmail = useServerFn(resendInvoiceEmail);
   const del = useServerFn(deleteInvoice);
   async function change(status: "pending" | "paid" | "failed" | "cancelled") {
     try {
@@ -191,12 +192,23 @@ function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: (
     try { await del({ data: { invoice_id: invoice.id } }); toast.success("Deleted"); onChanged(); }
     catch (e) { toast.error((e as Error).message); }
   }
+  async function resend() {
+    try {
+      const res = await resendEmail({ data: { invoice_id: invoice.id } });
+      const sent = res.emailReceipts?.reduce((sum, r) => sum + r.recipients.length, 0) ?? 0;
+      const ids = res.emailReceipts?.map((r) => r.id).filter(Boolean).join(", ");
+      toast.success(sent ? `Invoice email sent to ${sent} recipient${sent > 1 ? "s" : ""}${ids ? ` (${ids})` : ""}` : "Invoice email sent");
+    }
+    catch (e) { toast.error((e as Error).message); }
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="icon" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onClick={resend}><Mail className="mr-2 h-4 w-4" /> Resend email</DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => change("paid")}>Mark as paid</DropdownMenuItem>
         <DropdownMenuItem onClick={() => change("pending")}>Mark as pending</DropdownMenuItem>
         <DropdownMenuItem onClick={() => change("failed")}>Mark as failed</DropdownMenuItem>
