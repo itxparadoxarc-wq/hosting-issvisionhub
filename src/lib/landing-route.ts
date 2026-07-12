@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
  * Admins → /admin, clients → /dashboard.
  */
 export async function resolveLandingRoute(): Promise<"/admin" | "/dashboard"> {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
   if (!u.user) return "/dashboard";
   const { data } = await supabase
     .from("user_roles")

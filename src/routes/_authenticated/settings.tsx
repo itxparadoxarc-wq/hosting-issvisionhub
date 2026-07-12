@@ -39,7 +39,7 @@ function SettingsPage() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
       if (!data.user) return;
       setEmail(data.user.email ?? "");
       const { data: p } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
@@ -56,7 +56,7 @@ function SettingsPage() {
 
   async function saveProfile() {
     setSaving(true);
-    const { data } = await supabase.auth.getUser();
+    const { data } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
     if (!data.user) { setSaving(false); return; }
     const { error } = await supabase.from("profiles").update({
       full_name: fullName, company, phone, whatsapp, timezone,

@@ -16,7 +16,7 @@ async function getRoleOnce() {
   if (rolePromise) return rolePromise;
 
   rolePromise = (async () => {
-    const { data: u } = await supabase.auth.getUser();
+    const { data: u } = await supabase.auth.getSession().then(r => ({ data: { user: r.data.session?.user ?? null } }));
     if (!u.user) return null;
     const { data } = await supabase
       .from("user_roles")
