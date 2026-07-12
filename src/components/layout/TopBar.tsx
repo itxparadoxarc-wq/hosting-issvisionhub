@@ -11,14 +11,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/hooks/use-role";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function TopBar({ children, user }: { children?: ReactNode; user?: User }) {
   const email = user?.email ?? "";
-  const { role } = useRole();
+  const { role, loading } = useRole();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const initials = (email || "?").slice(0, 2).toUpperCase();
 
   async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Signed out");
     navigate({ to: "/auth", replace: true });
@@ -38,7 +42,7 @@ export function TopBar({ children, user }: { children?: ReactNode; user?: User }
               <div className="flex flex-col leading-tight text-left">
                 <span className="text-xs font-medium max-w-[160px] truncate">{email || "Signed in"}</span>
                 <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase tracking-wider border-primary/30 text-primary w-fit">
-                  {role ?? "…"}
+                  {loading ? "…" : role ?? "client"}
                 </Badge>
               </div>
             </button>
@@ -47,7 +51,7 @@ export function TopBar({ children, user }: { children?: ReactNode; user?: User }
             <DropdownMenuLabel className="text-xs">{email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link to="/settings">Profile & settings</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/billing">Billing</Link></DropdownMenuItem>
+            {role === "client" && <DropdownMenuItem asChild><Link to="/billing">Billing</Link></DropdownMenuItem>}
             {role === "admin" && (
               <DropdownMenuItem asChild><Link to="/admin">Admin console</Link></DropdownMenuItem>
             )}

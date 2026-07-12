@@ -6,6 +6,11 @@ export type AppRole = "admin" | "client" | null;
 let roleCache: AppRole | undefined;
 let rolePromise: Promise<AppRole> | null = null;
 
+export function clearRoleCache() {
+  roleCache = undefined;
+  rolePromise = null;
+}
+
 async function getRoleOnce() {
   if (roleCache !== undefined) return roleCache;
   if (rolePromise) return rolePromise;
@@ -40,6 +45,25 @@ export function useRole(): { role: AppRole; loading: boolean; isAdmin: boolean }
 
   useEffect(() => {
     let alive = true;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        clearRoleCache();
+        if (alive) {
+          setRole(null);
+          setLoading(event !== "SIGNED_OUT");
+        }
+        if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+          void getRoleOnce().then((nextRole) => {
+            if (alive) {
+              setRole(nextRole);
+              setLoading(false);
+            }
+          }).catch(() => {
+            if (alive) setLoading(false);
+          });
+        }
+      }
+    });
     getRoleOnce().then((nextRole) => {
       if (alive) {
         setRole(nextRole);
@@ -50,6 +74,7 @@ export function useRole(): { role: AppRole; loading: boolean; isAdmin: boolean }
     });
     return () => {
       alive = false;
+      sub.subscription.unsubscribe();
     };
   }, []);
 
