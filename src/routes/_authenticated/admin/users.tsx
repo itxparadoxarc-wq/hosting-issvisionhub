@@ -125,6 +125,8 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
   const setRole = useServerFn(setUserRole);
   const resetPw = useServerFn(resetUserPassword);
   const del = useServerFn(deleteUserAccount);
+  const update = useServerFn(updateClientBilling);
+  const verifyVercel = useServerFn(verifyVercelProject);
 
   async function toggleActive() {
     try {
@@ -157,6 +159,26 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       toast.success("User deleted");
       onChange();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  }
+  async function linkVercel() {
+    const current = row.vercel_project_name ?? "";
+    const raw = prompt(
+      "Enter the exact Vercel project slug to link to this client (blank to unlink):",
+      current,
+    );
+    if (raw === null) return;
+    const slug = raw.trim();
+    try {
+      if (slug) {
+        const verified = await verifyVercel({ data: { project_name: slug } });
+        await update({ data: { user_id: row.id, vercel_project_name: verified.name } });
+        toast.success(`Linked to Vercel project "${verified.name}"`);
+      } else {
+        await update({ data: { user_id: row.id, vercel_project_name: null } });
+        toast.success("Vercel project unlinked");
+      }
+      onChange();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to link project"); }
   }
 
   return (
