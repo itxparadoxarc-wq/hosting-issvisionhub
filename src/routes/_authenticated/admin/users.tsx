@@ -184,26 +184,47 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
         {row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleString() : "Never"}
       </td>
       <td className="p-3 text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={toggleRole}>
-              <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={toggleActive}>
-              <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={doReset}>
-              <KeyRound className="mr-2 h-4 w-4" /> Reset password
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
-              <Trash2 className="mr-2 h-4 w-4" /> Delete account
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center justify-end gap-1">
+          {(row as { whatsapp?: string | null }).whatsapp && (
+            <a
+              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS VisionHub 👋`)}
+              target="_blank" rel="noopener noreferrer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-400 hover:bg-emerald-500/10"
+              title="Message on WhatsApp"
+            >
+              <MessageCircle className="h-4 w-4" />
+            </a>
+          )}
+          {row.email && (
+            <a
+              href={mailtoLink("ISS VisionHub — Hosting update")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-background/60 hover:text-foreground"
+              title="Email"
+            >
+              <Mail className="h-4 w-4" />
+            </a>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={toggleRole}>
+                <ShieldCheck className="mr-2 h-4 w-4" /> Make {row.role === "admin" ? "client" : "admin"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleActive}>
+                <ShieldOff className="mr-2 h-4 w-4" /> {row.is_active ? "Disable" : "Enable"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={doReset}>
+                <KeyRound className="mr-2 h-4 w-4" /> Reset password
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
+                <Trash2 className="mr-2 h-4 w-4" /> Delete account
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </td>
     </tr>
   );
