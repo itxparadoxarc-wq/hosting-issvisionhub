@@ -30,6 +30,7 @@ const adminGroup: { label: string; items: Item[] } = {
   items: [
     { title: "Console", url: "/admin", icon: ShieldAlert },
     { title: "Clients", url: "/admin/users", icon: Users },
+    { title: "Plan requests", url: "/admin/plan-requests", icon: Inbox },
     { title: "Invoices", url: "/admin/invoices", icon: Receipt },
   ],
 };
