@@ -19,7 +19,7 @@ import {
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  deleteUserAccount, verifyVercelProject, updateClientBilling,
+  deleteUserAccount, updateClientBilling,
 } from "@/lib/admin.functions";
 import { HOSTING_PLANS } from "@/lib/plans";
 import {
