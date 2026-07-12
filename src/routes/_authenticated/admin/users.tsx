@@ -269,7 +269,6 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
-  const [vercelProject, setVercelProject] = useState("");
   const [planLabel, setPlanLabel] = useState("");
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const [currency, setCurrency] = useState("PKR");
@@ -279,30 +278,22 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
   const [createdInfo, setCreatedInfo] = useState<{ email: string; code: string } | null>(null);
   const createClient = useServerFn(createClientAccount);
   const createAdmin = useServerFn(createAdminAccount);
-  const verifyVercel = useServerFn(verifyVercelProject);
-  const [vercelStatus, setVercelStatus] = useState<"idle" | "checking" | "ok" | "bad">("idle");
-  const [vercelMsg, setVercelMsg] = useState<string>("");
 
-  async function runVerifyVercel() {
-    if (!vercelProject.trim()) return toast.error("Enter a Vercel project name first");
-    setVercelStatus("checking"); setVercelMsg("");
-    try {
-      const res = await verifyVercel({ data: { project_name: vercelProject.trim() } });
-      setVercelStatus("ok"); setVercelMsg(`Verified: ${res.name}`); setVercelProject(res.name);
-      toast.success(`Vercel project "${res.name}" verified`);
-    } catch (e) {
-      setVercelStatus("bad"); setVercelMsg(e instanceof Error ? e.message : "Failed");
-      toast.error(e instanceof Error ? e.message : "Vercel verification failed");
-    }
+  function applyPlanId(id: string) {
+    const p = HOSTING_PLANS.find((x) => x.id === id);
+    if (!p) return;
+    setPlanLabel(p.name);
+    if (p.monthlyAmountCents != null) setMonthlyAmount(String(p.monthlyAmountCents / 100));
+    setCurrency(p.currency);
   }
 
   function resetForm() {
     setDomain(""); setFullName(""); setCompany(""); setEmail("");
     setCreatedInfo(null);
-    setVercelProject(""); setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
+    setPlanLabel(""); setMonthlyAmount(""); setCurrency("PKR"); setBillingStart("");
     setWhatsapp(""); setPhone("");
-    setVercelStatus("idle"); setVercelMsg("");
   }
+
 
   async function submit() {
     setBusy(true);
