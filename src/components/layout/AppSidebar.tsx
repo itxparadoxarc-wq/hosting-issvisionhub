@@ -1,4 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound,
 } from "lucide-react";
@@ -46,12 +47,17 @@ const adminGroups: { label: string; items: Item[] }[] = [
 ];
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const navigate = useNavigate();
   const { isAdmin, loading } = useRole();
   const queryClient = useQueryClient();
+
+  // Auto-close the mobile drawer whenever the route changes.
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
 
   const isActive = (url: string) => pathname === url;
 

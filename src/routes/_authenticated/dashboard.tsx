@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useRole } from "@/hooks/use-role";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Rocket, Globe, ShieldCheck, Gauge, CheckCircle2, ArrowUpRight, Clock, Wifi,
@@ -31,6 +32,11 @@ type VercelDomainsResp = { domains?: Array<{ name: string; verified?: boolean }>
 function DashboardPage() {
   const { user } = Route.useRouteContext() as { user?: { email?: string | null; user_metadata?: { full_name?: string } } };
   const name = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
+  const navigate = useNavigate();
+  const { isAdmin, loading: roleLoading } = useRole();
+  useEffect(() => {
+    if (!roleLoading && isAdmin) navigate({ to: "/admin", replace: true });
+  }, [isAdmin, roleLoading, navigate]);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +79,8 @@ function DashboardPage() {
   const successRatio = deployments && deployments.length
     ? Math.round((deployments.filter((d) => d.readyState === "READY" || d.state === "READY").length / deployments.length) * 100)
     : null;
+
+  if (roleLoading || isAdmin) return null;
 
   return (
     <div className="space-y-6">

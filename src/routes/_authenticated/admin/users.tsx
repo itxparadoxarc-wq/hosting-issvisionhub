@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
-  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail,
+  Users, UserPlus, ShieldCheck, ShieldOff, KeyRound, Trash2, MoreHorizontal, Search, Copy, Sparkles, MessageCircle, Mail, Link2,
 } from "lucide-react";
 import { waLink, mailtoLink } from "@/lib/contact";
 import {
   listAllUsers, createClientAccount, createAdminAccount, setUserActive, setUserRole,
-  resetUserPassword, deleteUserAccount, verifyVercelProject,
+  resetUserPassword, deleteUserAccount, verifyVercelProject, updateClientBilling,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -125,6 +125,8 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
   const setRole = useServerFn(setUserRole);
   const resetPw = useServerFn(resetUserPassword);
   const del = useServerFn(deleteUserAccount);
+  const update = useServerFn(updateClientBilling);
+  const verifyVercel = useServerFn(verifyVercelProject);
 
   async function toggleActive() {
     try {
@@ -158,6 +160,26 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
       onChange();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   }
+  async function linkVercel() {
+    const current = row.vercel_project_name ?? "";
+    const raw = prompt(
+      "Enter the exact Vercel project slug to link to this client (blank to unlink):",
+      current,
+    );
+    if (raw === null) return;
+    const slug = raw.trim();
+    try {
+      if (slug) {
+        const verified = await verifyVercel({ data: { project_name: slug } });
+        await update({ data: { user_id: row.id, vercel_project_name: verified.name } });
+        toast.success(`Linked to Vercel project "${verified.name}"`);
+      } else {
+        await update({ data: { user_id: row.id, vercel_project_name: null } });
+        toast.success("Vercel project unlinked");
+      }
+      onChange();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to link project"); }
+  }
 
   return (
     <tr className="hover:bg-background/40">
@@ -172,7 +194,18 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
           <Badge variant="outline" className="text-muted-foreground">Client</Badge>
         )}
       </td>
-      <td className="p-3 font-mono text-xs">{row.client_domain ?? "—"}</td>
+      <td className="p-3 font-mono text-xs">
+        <div>{row.client_domain ?? "—"}</div>
+        {row.role !== "admin" && (
+          row.vercel_project_name ? (
+            <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-success">
+              <Link2 className="h-3 w-3" /> {row.vercel_project_name}
+            </div>
+          ) : (
+            <div className="mt-0.5 text-[10px] font-semibold text-warning">Not linked</div>
+          )
+        )}
+      </td>
       <td className="p-3">
         {row.is_active ? (
           <Badge className="bg-success/15 text-success border-success/30">Active</Badge>
@@ -218,6 +251,11 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
               <DropdownMenuItem onClick={doReset}>
                 <KeyRound className="mr-2 h-4 w-4" /> Reset password
               </DropdownMenuItem>
+              {row.role !== "admin" && (
+                <DropdownMenuItem onClick={linkVercel}>
+                  <Link2 className="mr-2 h-4 w-4" /> {row.vercel_project_name ? "Change Vercel link" : "Link Vercel project"}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={doDelete} className="text-destructive focus:text-destructive">
                 <Trash2 className="mr-2 h-4 w-4" /> Delete account

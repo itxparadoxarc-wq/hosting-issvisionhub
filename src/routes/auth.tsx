@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
+import { resolveLandingRoute } from "@/lib/landing-route";
 import { Loader2, ArrowRight, ShieldCheck, Zap, Globe, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -58,12 +59,12 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getUser()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error) {
           void supabase.auth.signOut({ scope: "local" });
           return;
         }
-        if (data.user) navigate({ to: "/dashboard", replace: true });
+        if (data.user) navigate({ to: await resolveLandingRoute(), replace: true });
       })
       .catch(() => { void supabase.auth.signOut({ scope: "local" }); });
   }, [navigate]);
@@ -80,7 +81,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(authErrorMessage(error, "Sign in failed. Check your email and password."));
     toast.success("Welcome back");
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: await resolveLandingRoute(), replace: true });
   }
 
   async function onSignUp(e: React.FormEvent<HTMLFormElement>) {
@@ -124,7 +125,7 @@ function AuthPage() {
       return;
     }
     toast.success("Account activated");
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: await resolveLandingRoute(), replace: true });
   }
 
   async function onForgot(e: React.FormEvent<HTMLFormElement>) {
