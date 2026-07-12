@@ -23,7 +23,7 @@ import {
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
-  head: () => ({ meta: [{ title: "Users — Admin — ISS VisionHub" }] }),
+  head: () => ({ meta: [{ title: "Users — Admin — ISS Vision Hub" }] }),
   component: AdminUsersPage,
 });
 
@@ -220,7 +220,7 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
         <div className="flex items-center justify-end gap-1">
           {(row as { whatsapp?: string | null }).whatsapp && (
             <a
-              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS VisionHub 👋`) ?? "#"}
+              href={waLink((row as { whatsapp?: string | null }).whatsapp!, `Hi ${row.full_name ?? ""}, from ISS Vision Hub 👋`) ?? "#"}
               target="_blank" rel="noopener noreferrer"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-400 hover:bg-emerald-500/10"
               title="Message on WhatsApp"
@@ -230,7 +230,7 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
           )}
           {row.email && (
             <a
-              href={mailtoLink("ISS VisionHub — Hosting update")}
+              href={mailtoLink("ISS Vision Hub — Hosting update")}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-background/60 hover:text-foreground"
               title="Email"
             >
