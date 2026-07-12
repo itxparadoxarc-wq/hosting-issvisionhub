@@ -391,8 +391,31 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as AuthCtx;
     await requireAdmin(ctx);
-    const { error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id);
+    const { data: updated, error } = await ctx.supabase.from("invoices").update({ status: data.status }).eq("id", data.invoice_id).select("*").maybeSingle();
     if (error) throw new Error(error.message);
+    if (updated) {
+      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", updated.user_id).maybeSingle();
+      // In-app notification for client
+      const label = data.status === "paid" ? "Payment confirmed" : data.status === "failed" ? "Payment failed" : data.status === "cancelled" ? "Invoice cancelled" : "Invoice updated";
+      await ctx.supabase.from("notifications").insert({
+        user_id: updated.user_id,
+        type: "invoice",
+        title: `${label} — ${updated.invoice_number}`,
+        body: `${updated.currency} ${Number(updated.amount).toLocaleString()}`,
+        link: "/billing",
+      });
+      try {
+        const notify = await import("./notify.server");
+        const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
+        if (c.email) {
+          const t = data.status === "paid" ? notify.emailInvoicePaid(updated, c)
+                  : data.status === "failed" ? notify.emailInvoiceFailed(updated, c)
+                  : data.status === "cancelled" ? notify.emailInvoiceCancelled(updated, c)
+                  : null;
+          if (t) await notify.sendResend(c.email, t.subject, t.html);
+        }
+      } catch (e) { console.error("[setInvoiceStatus] email error", (e as Error).message); }
+    }
     return { ok: true };
   });
 
