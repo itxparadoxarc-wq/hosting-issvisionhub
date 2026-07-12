@@ -141,6 +141,18 @@ export const createClientAccount = createServerFn({ method: "POST" })
       .select("id, code, role, expires_at")
       .single();
     if (error) throw new Error(error.message);
+    try {
+      const notify = await import("./notify.server");
+      const t = notify.emailActivationCode({ role: "client", email, code: row.code, full_name: data.full_name, domain });
+      await notify.sendResend(email, t.subject, t.html);
+      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (admins.length) {
+        await notify.sendResend(admins, `Client access prepared — ${domain}`, t.html);
+      }
+    } catch (e) {
+      console.error("[createClientAccount] email error", (e as Error).message);
+      throw new Error(`Activation code created, but email delivery failed: ${(e as Error).message}`);
+    }
     return { id: row.id, email, domain, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
@@ -172,6 +184,16 @@ export const createAdminAccount = createServerFn({ method: "POST" })
       .select("id, code, role, expires_at")
       .single();
     if (error) throw new Error(error.message);
+    try {
+      const notify = await import("./notify.server");
+      const t = notify.emailActivationCode({ role: "admin", email: data.email, code: row.code, full_name: data.full_name });
+      await notify.sendResend(data.email, t.subject, t.html);
+      const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (admins.length) await notify.sendResend(admins, `Admin access prepared — ${data.email}`, t.html);
+    } catch (e) {
+      console.error("[createAdminAccount] email error", (e as Error).message);
+      throw new Error(`Activation code created, but email delivery failed: ${(e as Error).message}`);
+    }
     return { id: row.id, email: data.email, code: row.code, role: row.role, expires_at: row.expires_at };
   });
 
@@ -406,6 +428,13 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
                   : data.status === "cancelled" ? notify.emailInvoiceCancelled(updated, c)
                   : null;
           if (t) await notify.sendResend(c.email, t.subject, t.html);
+        }
+        if (data.status === "paid" || data.status === "failed" || data.status === "cancelled") {
+          const admins = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+          if (admins.length) {
+            const adminTemplate = notify.emailInvoiceStatusToAdmin(updated, c, data.status);
+            await notify.sendResend(admins, adminTemplate.subject, adminTemplate.html);
+          }
         }
       } catch (e) {
         console.error("[setInvoiceStatus] email error", (e as Error).message);
