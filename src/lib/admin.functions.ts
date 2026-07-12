@@ -467,5 +467,23 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
         link: "/admin/invoices",
       })));
     }
+
+    // Branded emails to client + admins
+    try {
+      const notify = await import("./notify.server");
+      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", ctx.userId).maybeSingle();
+      const c = (client ?? {}) as { email?: string | null; full_name?: string | null; client_domain?: string | null };
+      const invLike = { ...inv, payment_method: data.payment_method, payment_reference: data.payment_reference };
+      if (c.email) {
+        const t = notify.emailPaymentSubmittedToClient(invLike, c);
+        await notify.sendResend(c.email, t.subject, t.html);
+      }
+      const adminList = await notify.adminEmails(ctx.supabase as unknown as Parameters<typeof notify.adminEmails>[0]);
+      if (adminList.length) {
+        const t = notify.emailPaymentSubmittedToAdmin(invLike, c);
+        await notify.sendResend(adminList, t.subject, t.html);
+      }
+    } catch (e) { console.error("[submitPaymentProof] email error", (e as Error).message); }
+
     return { ok: true };
   });
