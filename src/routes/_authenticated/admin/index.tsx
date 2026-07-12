@@ -25,7 +25,7 @@ function AdminHome() {
   }, []);
 
   const tiles = [
-    { to: "/admin/users", icon: Users, label: "Clients", desc: "Create client accounts, link Vercel projects, set monthly billing" },
+    { to: "/admin/users", icon: Users, label: "Clients", desc: "Create client accounts, set website domains, and manage monthly billing" },
     { to: "/admin/invoices", icon: Receipt, label: "Invoices", desc: "Issue and track monthly invoices" },
   ];
 
