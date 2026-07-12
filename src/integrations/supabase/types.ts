@@ -420,6 +420,7 @@ export type Database = {
           updated_at: string
           vercel_project_id: string | null
           vercel_project_name: string | null
+          whatsapp: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -444,6 +445,7 @@ export type Database = {
           updated_at?: string
           vercel_project_id?: string | null
           vercel_project_name?: string | null
+          whatsapp?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -468,6 +470,7 @@ export type Database = {
           updated_at?: string
           vercel_project_id?: string | null
           vercel_project_name?: string | null
+          whatsapp?: string | null
         }
         Relationships: []
       }
