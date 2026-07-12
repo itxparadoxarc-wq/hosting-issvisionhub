@@ -32,7 +32,10 @@ function detailBlock(rows: Array<[string, string]>) {
   return `<div style="background:#050B1F;border:1px solid #1E293B;border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#E6EEF8;margin-top:12px;">${rows
     .map(([k, v], i) => `<div${i ? ' style="margin-top:6px;"' : ""}><span style="color:#64748B;">${k}:</span> ${v}</div>`)
     .join("")}</div>`;
+}
+
 export function brandedShell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) { return shell(title, inner, ctaLabel, ctaUrl); }
+
 
 
 export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string; recipients: string[] }> {
