@@ -319,6 +319,10 @@ function CreateAccountDialog({ onDone }: { onDone: () => void }) {
                   <Fld label="Company (optional)" placeholder="Acme Inc." value={company} onChange={setCompany} />
                 </div>
                 <Fld label="Vercel project name" placeholder="acme-site" value={vercelProject} onChange={setVercelProject} />
+                <div className="grid grid-cols-2 gap-3">
+                  <Fld label="WhatsApp (with country code)" placeholder="+92 300 1234567" value={whatsapp} onChange={setWhatsapp} />
+                  <Fld label="Phone (optional)" placeholder="+92 …" value={phone} onChange={setPhone} />
+                </div>
                 <div className="grid grid-cols-3 gap-3">
                   <Fld label="Plan label" placeholder="Business" value={planLabel} onChange={setPlanLabel} />
                   <Fld label="Monthly amount" placeholder="4999" type="number" value={monthlyAmount} onChange={setMonthlyAmount} />
