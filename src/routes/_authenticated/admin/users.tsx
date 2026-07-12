@@ -194,7 +194,18 @@ function UserRow({ row, onChange }: { row: Row; onChange: () => void }) {
           <Badge variant="outline" className="text-muted-foreground">Client</Badge>
         )}
       </td>
-      <td className="p-3 font-mono text-xs">{row.client_domain ?? "—"}</td>
+      <td className="p-3 font-mono text-xs">
+        <div>{row.client_domain ?? "—"}</div>
+        {row.role !== "admin" && (
+          row.vercel_project_name ? (
+            <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-success">
+              <Link2 className="h-3 w-3" /> {row.vercel_project_name}
+            </div>
+          ) : (
+            <div className="mt-0.5 text-[10px] font-semibold text-warning">Not linked</div>
+          )
+        )}
+      </td>
       <td className="p-3">
         {row.is_active ? (
           <Badge className="bg-success/15 text-success border-success/30">Active</Badge>
