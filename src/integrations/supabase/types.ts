@@ -16,37 +16,70 @@ export type Database = {
     Tables: {
       access_codes: {
         Row: {
+          billing_start_date: string | null
+          client_domain: string | null
           code: string
+          company: string | null
           created_at: string
           created_by: string | null
+          currency: string | null
+          email: string | null
           expires_at: string | null
+          full_name: string | null
           id: string
+          monthly_amount_cents: number | null
           notes: string | null
+          phone: string | null
+          plan_label: string | null
           role: Database["public"]["Enums"]["app_role"]
           used_at: string | null
           used_by: string | null
+          vercel_project_name: string | null
+          whatsapp: string | null
         }
         Insert: {
+          billing_start_date?: string | null
+          client_domain?: string | null
           code: string
+          company?: string | null
           created_at?: string
           created_by?: string | null
+          currency?: string | null
+          email?: string | null
           expires_at?: string | null
+          full_name?: string | null
           id?: string
+          monthly_amount_cents?: number | null
           notes?: string | null
+          phone?: string | null
+          plan_label?: string | null
           role: Database["public"]["Enums"]["app_role"]
           used_at?: string | null
           used_by?: string | null
+          vercel_project_name?: string | null
+          whatsapp?: string | null
         }
         Update: {
+          billing_start_date?: string | null
+          client_domain?: string | null
           code?: string
+          company?: string | null
           created_at?: string
           created_by?: string | null
+          currency?: string | null
+          email?: string | null
           expires_at?: string | null
+          full_name?: string | null
           id?: string
+          monthly_amount_cents?: number | null
           notes?: string | null
+          phone?: string | null
+          plan_label?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           used_at?: string | null
           used_by?: string | null
+          vercel_project_name?: string | null
+          whatsapp?: string | null
         }
         Relationships: []
       }
@@ -470,6 +503,7 @@ export type Database = {
           company: string | null
           created_at: string
           currency: string | null
+          email: string | null
           full_name: string | null
           id: string
           is_active: boolean
@@ -495,6 +529,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           currency?: string | null
+          email?: string | null
           full_name?: string | null
           id: string
           is_active?: boolean
@@ -520,6 +555,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           currency?: string | null
+          email?: string | null
           full_name?: string | null
           id?: string
           is_active?: boolean
