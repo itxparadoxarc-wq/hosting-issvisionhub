@@ -392,7 +392,6 @@ export const setInvoiceStatus = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const emailReceipts: Array<{ kind: "client" | "admin"; id?: string; recipients: string[] }> = [];
     if (updated) {
-      const { data: client } = await ctx.supabase.from("profiles").select("email,full_name,client_domain").eq("id", updated.user_id).maybeSingle();
       // In-app notification for client
       const label = data.status === "paid" ? "Payment confirmed" : data.status === "failed" ? "Payment failed" : data.status === "cancelled" ? "Invoice cancelled" : "Invoice updated";
       await ctx.supabase.from("notifications").insert({
