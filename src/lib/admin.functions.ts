@@ -150,6 +150,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     user_id: string;
     full_name?: string;
     company?: string | null;
+    phone?: string | null;
+    whatsapp?: string | null;
     vercel_project_name?: string | null;
     plan_label?: string | null;
     monthly_amount_cents?: number | null;
@@ -162,6 +164,8 @@ export const updateClientBilling = createServerFn({ method: "POST" })
       user_id: z.string().uuid(),
       full_name: z.string().optional(),
       company: z.string().nullable().optional(),
+      phone: z.string().nullable().optional(),
+      whatsapp: z.string().nullable().optional(),
       vercel_project_name: z.string().nullable().optional(),
       plan_label: z.string().nullable().optional(),
       monthly_amount_cents: z.number().int().nonnegative().nullable().optional(),
@@ -175,7 +179,7 @@ export const updateClientBilling = createServerFn({ method: "POST" })
     await requireAdmin(context as AuthCtx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const patch: Record<string, unknown> = {};
-    for (const k of ["full_name","company","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
+    for (const k of ["full_name","company","phone","whatsapp","vercel_project_name","plan_label","monthly_amount_cents","currency","billing_start_date","next_billing_date","billing_status"] as const) {
       if (k in data && data[k] !== undefined) patch[k] = data[k];
     }
     const { error } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", data.user_id);
