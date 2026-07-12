@@ -184,6 +184,7 @@ function BillingPage() {
                     <TableHead>Date</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-right w-40">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -194,7 +195,14 @@ function BillingPage() {
                       <TableCell className="text-sm">{new Date(inv.created_at).toLocaleDateString()}</TableCell>
                       <TableCell><InvoiceStatus status={inv.status} /></TableCell>
                       <TableCell className="text-right font-mono">
-                        {new Intl.NumberFormat("en-US", { style: "currency", currency: inv.currency }).format(Number(inv.amount))}
+                        {inv.currency} {Number(inv.amount).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {(inv.status === "pending" || inv.status === "failed" || inv.status === "overdue") ? (
+                          <SubmitProofDialog invoice={inv} onDone={load} />
+                        ) : inv.status === "submitted" ? (
+                          <span className="text-[11px] text-muted-foreground">Awaiting review</span>
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   ))}
