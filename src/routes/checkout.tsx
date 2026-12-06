@@ -148,8 +148,13 @@ function CheckoutPage() {
     return "unknown" as const;
   }, [cardNumber]);
 
-  const tax = plan.priceMonthly > 0 ? Math.round(plan.priceMonthly * 0.05) : 0;
-  const total = plan.priceMonthly + tax;
+  // Pricing: NayaPay / manual = plan price, 0% tax. Card = plan price + PKR 300 processing fee.
+  const isCardStep = step === "card" || step === "processing" || step === "declined";
+  const cardFee = plan.priceMonthly > 0 ? 300 : 0;
+  const nayapayTotal = plan.priceMonthly;
+  const cardTotal = plan.priceMonthly + cardFee;
+  const tax = isCardStep ? cardFee : 0;
+  const total = isCardStep ? cardTotal : nayapayTotal;
 
   const currentStepIndex =
     step === "details"
@@ -791,9 +796,9 @@ function CheckoutPage() {
                         2. Choose payment method
                       </h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        All methods charge in{" "}
-                        <strong className="text-foreground">PKR {total.toLocaleString()}</strong>{" "}
-                        with zero hidden fees.
+                        NayaPay:{" "}
+                        <strong className="text-foreground">PKR {nayapayTotal.toLocaleString()}</strong> (0% tax) · Card:{" "}
+                        <strong className="text-foreground">PKR {cardTotal.toLocaleString()}</strong> (incl. PKR 300 processing fee).
                       </p>
                     </div>
 
@@ -841,11 +846,11 @@ function CheckoutPage() {
                               Debit / Credit card
                             </span>
                             <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                              Instant · No surcharge
+                              Instant · + PKR 300 fee
                             </span>
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            Accepted banks only: SadaPay, NayaPay, and Standard Chartered.
+                            Accepted banks only: SadaPay, NayaPay, and Standard Chartered. Total via card: PKR {cardTotal.toLocaleString()} (incl. PKR 300 fee).
                           </p>
                           <div className="mt-2.5 flex flex-wrap gap-1.5">
                             {[
@@ -1594,7 +1599,7 @@ function OrderSummaryContent({
         </div>
         {!isCustom && (
           <div className="flex justify-between gap-2">
-            <span className="text-muted-foreground">Estimated tax (5%)</span>
+            <span className="text-muted-foreground">{tax > 0 ? "Card processing fee" : "Tax (0%)"}</span>
             <span className="font-mono tabular-nums">PKR {tax.toLocaleString()}</span>
           </div>
         )}
@@ -1606,7 +1611,7 @@ function OrderSummaryContent({
         </div>
         {!isCustom && (
           <p className="text-[11px] text-muted-foreground">
-            Renews monthly at PKR {plan.priceMonthly.toLocaleString()} + applicable tax. Cancel
+            Renews monthly: PKR {plan.priceMonthly.toLocaleString()} via NayaPay (0% tax) · PKR {(plan.priceMonthly + 300).toLocaleString()} via card. Cancel
             anytime.
           </p>
         )}

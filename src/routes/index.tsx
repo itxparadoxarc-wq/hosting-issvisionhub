@@ -402,7 +402,7 @@ function LandingPage() {
                   <div className="rounded-xl border border-border bg-background/55 p-3.5">
                     <div className="text-[11px] font-medium text-muted-foreground">Starting at</div>
                     <div className="mt-1 font-display text-2xl font-semibold tabular-nums">
-                      PKR 1,500
+                      PKR 2,250
                     </div>
                     <div className="mt-0.5 text-[11px] text-muted-foreground">
                       Email API & Web Hosting
@@ -515,7 +515,7 @@ function LandingPage() {
               minute — card or NayaPay transfer.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              All paid plans are billed in PKR · 5% estimated tax is calculated upfront before
+              All paid plans are billed in PKR · NayaPay: 0% tax · Card: + PKR 300 processing fee, shown upfront before
               payment.
             </p>
           </div>
@@ -576,7 +576,7 @@ function LandingPage() {
                     <div className="mt-1 text-xs text-muted-foreground">
                       {isEnterprise
                         ? "Tailored volume & dedicated SLA"
-                        : "+ 5% est. tax at checkout"}
+                        : "NayaPay 0% tax · Card + PKR 300 fee"}
                     </div>
                   </div>
 
