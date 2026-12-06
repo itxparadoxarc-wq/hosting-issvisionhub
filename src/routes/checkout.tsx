@@ -36,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { HOSTING_PLANS, findPlanBySlug, type HostingPlan } from "@/lib/plans";
+import { EMAIL_CARD_FEE, HOSTING_PLANS, findPlanBySlug, type HostingPlan } from "@/lib/plans";
 import { CONTACT, mailtoLink, supportWaLink } from "@/lib/contact";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -150,7 +150,7 @@ function CheckoutPage() {
 
   // Pricing: NayaPay / manual = plan price, 0% tax. Card = plan price + PKR 300 processing fee.
   const isCardStep = step === "card" || step === "processing" || step === "declined";
-  const cardFee = plan.priceMonthly > 0 ? 300 : 0;
+  const cardFee = plan.priceMonthly > 0 ? EMAIL_CARD_FEE : 0;
   const nayapayTotal = plan.priceMonthly;
   const cardTotal = plan.priceMonthly + cardFee;
   const tax = isCardStep ? cardFee : 0;

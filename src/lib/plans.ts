@@ -1,5 +1,9 @@
 // Canonical hosting plan catalog.
-// Live price (2026-12-06): Email Notifications PKR 2,250 via NayaPay (0% tax), PKR 2,550 via card (incl. PKR 300 fee).
+// MAIN PRICING (2026-12-06, single source of truth — change the price here and it updates everywhere):
+// Email Notifications: PKR 2,250 via NayaPay / manual (0% tax), PKR 2,550 via card (incl. PKR 300 processing fee).
+export const EMAIL_NAYAPAY_PRICE = 2250; // NayaPay / manual total, 0% tax
+export const EMAIL_CARD_FEE = 300; // card processing fee added on top of the plan price
+export const EMAIL_CARD_PRICE = 2550; // card total (2250 + 300)
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -58,7 +62,7 @@ export const HOSTING_PLANS: HostingPlan[] = [
     slug: "email-notifications",
     name: "Email Notifications",
     priceLabel: "PKR 2,250",
-    priceMonthly: 2250,
+    priceMonthly: EMAIL_NAYAPAY_PRICE,
     currency: "PKR",
     cadence: "/month",
     tagline: "Transactional email API for your product — powered by ISS VisionHub.",
