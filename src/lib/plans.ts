@@ -1,4 +1,5 @@
 // Canonical hosting plan catalog.
+// Live price (2026-12-06): Email Notifications PKR 2,250 via NayaPay (0% tax), PKR 2,550 via card (incl. PKR 300 fee).
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
