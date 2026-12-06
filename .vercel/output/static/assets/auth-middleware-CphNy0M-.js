@@ -1,0 +1,1 @@
+import{u as e}from"./index-DUFwG92W.js";var t=e({type:`function`});export{t};

@@ -19,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { sendResendTestEmail } from "@/lib/email.functions";
+import { sendTestEmail } from "@/lib/email.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -32,7 +32,7 @@ function AdminHome() {
     {},
   );
   const [testingEmail, setTestingEmail] = useState(false);
-  const testEmail = useServerFn(sendResendTestEmail);
+  const testEmail = useServerFn(sendTestEmail);
 
   useEffect(() => {
     (async () => {
@@ -164,7 +164,7 @@ function AdminHome() {
             <div>
               <h2 className="font-display text-base font-semibold">Email delivery check</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Send a live branded test email to your administrator inbox via Resend.
+                Send a live branded test email to your administrator inbox via ISS VisionHub Email.
               </p>
             </div>
           </div>

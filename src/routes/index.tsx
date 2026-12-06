@@ -106,7 +106,7 @@ const CAPABILITIES = [
   {
     icon: Mail,
     title: "Email notifications",
-    body: "Managed transactional email API powered by Resend with tracked delivery and webhook support.",
+    body: "Managed transactional email API powered by ISS VisionHub with tracked delivery, custom sending domains, and webhook support.",
   },
 ];
 
@@ -139,7 +139,7 @@ const FAQS = [
   },
   {
     q: "What is the Email Notifications plan for?",
-    a: "It gives your website or app a managed transactional email API (powered by Resend) including up to 100 emails/day, 3,000/month, 3 sending domains, webhooks, and SDK keys.",
+    a: "It gives your website or app a managed transactional email API powered by ISS VisionHub, including up to 100 emails/day, 3,000/month, 3 sending domains, webhooks, and SDK keys.",
   },
   {
     q: "How fast does ISS VisionHub support respond?",
@@ -524,25 +524,33 @@ function LandingPage() {
             {displayPlans.map((p) => {
               const isEmail = p.slug === "email-notifications";
               const isEnterprise = p.priceMonthly === 0;
+              const isBest = Boolean(p.highlight || isEmail);
               return (
                 <Card
                   key={p.slug}
-                  className={`relative flex flex-col border-border bg-card p-6 shadow-card transition-colors ${
-                    p.highlight
-                      ? "border-primary/60 ring-brand bg-gradient-surface"
-                      : "hover:border-primary/35"
+                  className={`relative flex flex-col border-border bg-card p-6 transition-colors ${
+                    isBest
+                      ? "border-primary/70 ring-brand bg-gradient-surface shadow-elevated"
+                      : "shadow-card hover:border-primary/35"
                   }`}
                 >
-                  {p.highlight && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-brand px-3.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground shadow-glow">
-                      Most popular
+                  {isBest && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-brand px-3.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground shadow-glow">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      {p.badge ?? "Best plan"}
                     </div>
                   )}
 
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-border bg-background/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                        isBest
+                          ? "border-primary/35 bg-primary/10 text-primary"
+                          : "border-border bg-background/60 text-muted-foreground"
+                      }`}
+                    >
                       {isEmail
-                        ? "Transactional Email API"
+                        ? "ISS VisionHub Email API"
                         : isEnterprise
                           ? "Custom SLA"
                           : "Managed Hosting"}
@@ -587,11 +595,11 @@ function LandingPage() {
                   <Button
                     size="lg"
                     className={`mt-6 h-11 w-full ${
-                      p.highlight
+                      isBest
                         ? "bg-gradient-brand font-semibold text-primary-foreground shadow-glow hover:opacity-95"
                         : "border-border bg-background/50 hover:border-primary/50 hover:bg-background"
                     }`}
-                    variant={p.highlight ? "default" : "outline"}
+                    variant={isBest ? "default" : "outline"}
                     onClick={() => handleSelectPlan(p)}
                   >
                     {isEnterprise ? "Request custom quote" : `Choose ${p.name}`}

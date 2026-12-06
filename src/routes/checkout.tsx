@@ -1556,6 +1556,7 @@ function OrderSummaryContent({
                 <SelectItem key={p.slug} value={p.slug}>
                   {p.name} — {p.priceLabel}
                   {p.cadence}
+                  {p.highlight || p.slug === "email-notifications" ? " · Best plan" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1564,7 +1565,14 @@ function OrderSummaryContent({
       )}
 
       <div className="mt-4">
-        <div className="font-display text-lg font-semibold text-foreground">{plan.name}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-display text-lg font-semibold text-foreground">{plan.name}</span>
+          {(plan.highlight || plan.slug === "email-notifications") && (
+            <span className="rounded-full bg-gradient-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
+              Best plan
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{plan.tagline}</p>
       </div>
 

@@ -13,30 +13,54 @@ export interface HostingPlan {
   tagline: string;
   features: string[];
   highlight?: boolean;
+  badge?: string;
   isActive?: boolean;
   sortOrder?: number;
 }
 
 export const HOSTING_PLANS: HostingPlan[] = [
   {
-    slug: "starter", name: "Starter",
-    priceLabel: "PKR 4,999", priceMonthly: 4999, currency: "PKR", cadence: "/month",
+    slug: "starter",
+    name: "Starter",
+    priceLabel: "PKR 4,999",
+    priceMonthly: 4999,
+    currency: "PKR",
+    cadence: "/month",
     tagline: "For a professional single-site presence.",
-    features: ["1 website hosted", "Automatic SSL", "Custom domain", "Monthly uptime report", "Email support"],
+    features: [
+      "1 website hosted",
+      "Automatic SSL",
+      "Custom domain",
+      "Monthly uptime report",
+      "Email support",
+    ],
     sortOrder: 1,
   },
   {
-    slug: "business", name: "Business",
-    priceLabel: "PKR 9,999", priceMonthly: 9999, currency: "PKR", cadence: "/month",
+    slug: "business",
+    name: "Business",
+    priceLabel: "PKR 9,999",
+    priceMonthly: 9999,
+    currency: "PKR",
+    cadence: "/month",
     tagline: "For growing brands that need more.",
-    features: ["Up to 3 websites", "Priority deployments", "Automatic SSL & backups", "Uptime monitoring", "Priority support (24h)"],
-    highlight: true,
+    features: [
+      "Up to 3 websites",
+      "Priority deployments",
+      "Automatic SSL & backups",
+      "Uptime monitoring",
+      "Priority support (24h)",
+    ],
     sortOrder: 2,
   },
   {
-    slug: "email-notifications", name: "Email Notifications",
-    priceLabel: "PKR 1,500", priceMonthly: 1500, currency: "PKR", cadence: "/month",
-    tagline: "Transactional email API for your product — powered by Resend.",
+    slug: "email-notifications",
+    name: "Email Notifications",
+    priceLabel: "PKR 1,500",
+    priceMonthly: 1500,
+    currency: "PKR",
+    cadence: "/month",
+    tagline: "Transactional email API for your product — powered by ISS VisionHub.",
     features: [
       "Up to 100 emails / day",
       "3,000 emails / month",
@@ -47,13 +71,25 @@ export const HOSTING_PLANS: HostingPlan[] = [
       "API keys & SDK access",
       "Managed setup & support",
     ],
+    highlight: true,
+    badge: "Best plan",
     sortOrder: 3,
   },
   {
-    slug: "enterprise", name: "Enterprise",
-    priceLabel: "Custom", priceMonthly: 0, currency: "PKR", cadence: "",
+    slug: "enterprise",
+    name: "Enterprise",
+    priceLabel: "Custom",
+    priceMonthly: 0,
+    currency: "PKR",
+    cadence: "",
     tagline: "For large sites & custom SLAs.",
-    features: ["Unlimited websites", "Dedicated success manager", "Custom SLA & uptime guarantee", "White-glove support", "Priority incident response"],
+    features: [
+      "Unlimited websites",
+      "Dedicated success manager",
+      "Custom SLA & uptime guarantee",
+      "White-glove support",
+      "Priority incident response",
+    ],
     sortOrder: 4,
   },
 ];
@@ -78,9 +114,12 @@ function rowToPlan(r: DbRow): HostingPlan {
   const featureArr = Array.isArray(r.features) ? (r.features as string[]) : [];
   const price = typeof r.price_monthly === "string" ? Number(r.price_monthly) : r.price_monthly;
   const currency = r.currency ?? "PKR";
-  const priceLabel = r.price_label && r.price_label.trim()
-    ? r.price_label
-    : (price > 0 ? `${currency} ${price.toLocaleString()}` : "Custom");
+  const priceLabel =
+    r.price_label && r.price_label.trim()
+      ? r.price_label
+      : price > 0
+        ? `${currency} ${price.toLocaleString()}`
+        : "Custom";
   return {
     id: r.id,
     slug: r.slug,
@@ -115,18 +154,26 @@ export function useHostingPlans(activeOnly = true) {
       if (rows.length) setPlans(rows);
       setLoading(false);
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [activeOnly]);
   return { plans, loading };
 }
 
-export function findPlanByLabel(label: string | null | undefined, plans: HostingPlan[] = HOSTING_PLANS): HostingPlan | null {
+export function findPlanByLabel(
+  label: string | null | undefined,
+  plans: HostingPlan[] = HOSTING_PLANS,
+): HostingPlan | null {
   if (!label) return null;
   const l = label.trim().toLowerCase();
   return plans.find((p) => p.name.toLowerCase() === l || p.slug === l) ?? null;
 }
 
-export function findPlanBySlug(slug: string | null | undefined, plans: HostingPlan[] = HOSTING_PLANS): HostingPlan | null {
+export function findPlanBySlug(
+  slug: string | null | undefined,
+  plans: HostingPlan[] = HOSTING_PLANS,
+): HostingPlan | null {
   if (!slug) return null;
   return plans.find((p) => p.slug === slug) ?? null;
 }

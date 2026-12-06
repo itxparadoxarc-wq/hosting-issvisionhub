@@ -48,7 +48,7 @@ import {
   createInvoice,
   setInvoiceStatus,
   deleteInvoice,
-  resendInvoiceEmail,
+  reissueInvoiceEmail,
 } from "@/lib/admin.functions";
 import {
   Receipt,
@@ -246,7 +246,7 @@ function AdminInvoicesPage() {
 
 function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: () => void }) {
   const setStatus = useServerFn(setInvoiceStatus);
-  const resendEmail = useServerFn(resendInvoiceEmail);
+  const reissueEmail = useServerFn(reissueInvoiceEmail);
   const del = useServerFn(deleteInvoice);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -276,9 +276,9 @@ function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: (
     }
   }
 
-  async function resend() {
+  async function sendInvoiceCopy() {
     try {
-      const res = await resendEmail({ data: { invoice_id: invoice.id } });
+      const res = await reissueEmail({ data: { invoice_id: invoice.id } });
       const sent = res.emailReceipts?.reduce((sum, r) => sum + r.recipients.length, 0) ?? 0;
       const ids = res.emailReceipts
         ?.map((r) => r.id)
@@ -307,8 +307,8 @@ function InvoiceActions({ invoice, onChanged }: { invoice: Invoice; onChanged: (
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={resend}>
-            <Mail className="mr-2 h-4 w-4" aria-hidden="true" /> Resend email
+          <DropdownMenuItem onClick={sendInvoiceCopy}>
+            <Mail className="mr-2 h-4 w-4" aria-hidden="true" /> Send invoice email
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => change("paid")}>Mark as paid</DropdownMenuItem>

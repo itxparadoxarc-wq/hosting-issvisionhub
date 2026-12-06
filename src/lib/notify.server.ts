@@ -1,5 +1,5 @@
 // Server-only email + notification helpers for billing lifecycle events.
-// Sends branded emails via Resend to clients and admins, logs failures.
+// Sends branded emails via ISS VisionHub mail infrastructure to clients and admins.
 
 type SupabaseLike = {
   from: (t: string) => {
@@ -45,23 +45,25 @@ export function brandedShell(title: string, inner: string, ctaLabel?: string, ct
   return shell(title, inner, ctaLabel, ctaUrl);
 }
 
-export async function sendResend(
+export async function sendEmail(
   to: string | string[],
   subject: string,
   html: string,
 ): Promise<{ sent: number; id?: string; recipients: string[] }> {
-  const key =
-    process.env.RESEND_API_KEY_CURRENT ||
-    process.env.RESEND_API_KEY_OVERRIDE ||
-    process.env.RESEND_API_KEY;
-  if (!key) throw new Error("Resend API key is not configured");
+  const endpoint = process.env.EMAIL_API_URL || process.env.MAIL_API_URL;
+  const key = process.env.EMAIL_API_KEY || process.env.MAIL_API_KEY;
+  if (!endpoint || !key) {
+    throw new Error(
+      "ISS VisionHub email service (EMAIL_API_URL / EMAIL_API_KEY) is not configured",
+    );
+  }
   const recipients = Array.isArray(to) ? to : [to];
   const clean = recipients.filter((e): e is string => typeof e === "string" && e.includes("@"));
   if (!clean.length) throw new Error("No valid email recipient was found");
   const from = fromAddress();
   try {
     console.info(`[notify] sending email to ${clean.length} recipient(s): ${subject}`);
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${key}`,
@@ -78,12 +80,12 @@ export async function sendResend(
       }),
     });
     const body = await res.text();
-    if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
+    if (!res.ok) throw new Error(`Email service ${res.status}: ${body.slice(0, 500)}`);
     const parsed = body ? (JSON.parse(body) as { id?: string }) : {};
-    console.info(`[notify] email accepted by Resend${parsed.id ? ` (${parsed.id})` : ""}`);
+    console.info(`[notify] email accepted by mail service${parsed.id ? ` (${parsed.id})` : ""}`);
     return { sent: clean.length, id: parsed.id, recipients: clean };
   } catch (e) {
-    console.error("[notify] Resend threw", (e as Error).message);
+    console.error("[notify] Email service threw", (e as Error).message);
     throw e;
   }
 }
