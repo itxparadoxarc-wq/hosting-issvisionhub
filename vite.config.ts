@@ -19,9 +19,11 @@ const supabasePublishableKey =
   FALLBACK_SUPABASE_PUBLISHABLE_KEY;
 
 // Forwarded directly to Nitro v3 so Vercel Build Output API receives asset cache
-// rules and baseline security headers in `.vercel/output/config.json`.
+// rules, inlined dependencies (no missing runtime node_modules like tslib), and
+// baseline security headers in `.vercel/output/config.json`.
 const nitroConfig = {
   preset: "vercel",
+  noExternals: true,
   routeRules: {
     "/logo.png": {
       headers: {

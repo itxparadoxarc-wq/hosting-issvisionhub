@@ -1,4 +1,4 @@
-import { __rest } from "tslib";
+import { y as __rest } from "./@radix-ui/react-alert-dialog+[...].mjs";
 // node_modules/@supabase/auth-js/dist/module/lib/version.js
 var version = "2.120.0";
 // node_modules/@supabase/auth-js/dist/module/lib/constants.js
