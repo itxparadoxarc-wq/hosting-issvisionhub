@@ -118,6 +118,19 @@ var Activity = createLucideIcon("activity", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ArrowDown = createLucideIcon("arrow-down", [["path", {
+	d: "M12 5v14",
+	key: "s699le"
+}], ["path", {
+	d: "m19 12-7 7-7-7",
+	key: "1idqje"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ArrowLeft = createLucideIcon("arrow-left", [["path", {
 	d: "m12 19-7-7 7-7",
 	key: "1l729n"
@@ -449,6 +462,26 @@ var Ellipsis = createLucideIcon("ellipsis", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ExternalLink = createLucideIcon("external-link", [
+	["path", {
+		d: "M15 3h6v6",
+		key: "1q9fwt"
+	}],
+	["path", {
+		d: "M10 14 21 3",
+		key: "gplh6r"
+	}],
+	["path", {
+		d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
+		key: "a6xqqp"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var EyeOff = createLucideIcon("eye-off", [
 	["path", {
 		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
@@ -527,6 +560,19 @@ var Globe = createLucideIcon("globe", [
 		key: "9i4pu4"
 	}]
 ]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Headset = createLucideIcon("headset", [["path", {
+	d: "M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z",
+	key: "12oyoe"
+}], ["path", {
+	d: "M21 16v2a4 4 0 0 1-4 4h-5",
+	key: "1x7m43"
+}]]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -662,42 +708,6 @@ var LayoutDashboard = createLucideIcon("layout-dashboard", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var LifeBuoy = createLucideIcon("life-buoy", [
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}],
-	["path", {
-		d: "m4.93 4.93 4.24 4.24",
-		key: "1ymg45"
-	}],
-	["path", {
-		d: "m14.83 9.17 4.24-4.24",
-		key: "1cb5xl"
-	}],
-	["path", {
-		d: "m14.83 14.83 4.24 4.24",
-		key: "q42g0n"
-	}],
-	["path", {
-		d: "m9.17 14.83-4.24 4.24",
-		key: "bqpfvv"
-	}],
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "4",
-		key: "4exip2"
-	}]
-]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var Link2 = createLucideIcon("link-2", [
 	["path", {
 		d: "M9 17H7A5 5 0 0 1 7 7h2",
@@ -724,6 +734,24 @@ var Link2 = createLucideIcon("link-2", [
 var LoaderCircle = createLucideIcon("loader-circle", [["path", {
 	d: "M21 12a9 9 0 1 1-6.219-8.56",
 	key: "13zald"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Lock = createLucideIcon("lock", [["rect", {
+	width: "18",
+	height: "11",
+	x: "3",
+	y: "11",
+	rx: "2",
+	ry: "2",
+	key: "1w4ew1"
+}], ["path", {
+	d: "M7 11V7a5 5 0 0 1 10 0v4",
+	key: "fwvmzm"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -788,10 +816,20 @@ var Mail = createLucideIcon("mail", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var MessageCircle = createLucideIcon("message-circle", [["path", {
-	d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
-	key: "1sd12s"
-}]]);
+var Menu = createLucideIcon("menu", [
+	["path", {
+		d: "M4 5h16",
+		key: "1tepv9"
+	}],
+	["path", {
+		d: "M4 12h16",
+		key: "1lakjw"
+	}],
+	["path", {
+		d: "M4 19h16",
+		key: "1djgab"
+	}]
+]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -1377,4 +1415,4 @@ var Zap = createLucideIcon("zap", [["path", {
 	d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
 	key: "1xq2db"
 }]]);
-export { Copy as $, Package as A, KeyRound as B, Rocket as C, Pencil as D, Phone as E, LoaderCircle as F, Facebook as G, Inbox as H, Link2 as I, Ellipsis as J, Eye as K, LifeBuoy as L, Mail as M, MailCheck as N, PanelLeft as O, LogOut as P, CreditCard as Q, LayoutDashboard as R, Save as S, Plus as T, Globe as U, Instagram as V, Gauge as W, Earth as X, EllipsisVertical as Y, DollarSign as Z, ShieldAlert as _, Users as a, ChevronUp as at, Send as b, Upload as c, Check as ct, Trash2 as d, ArrowRight as dt, Clock as et, Star as f, ArrowLeft as ft, ShieldCheck as g, ShieldOff as h, Wallet as i, CircleAlert as it, MessageCircle as j, Palette as k, TriangleAlert as l, Building2 as lt, Smartphone as m, X as n, CircleDollarSign as nt, User as o, ChevronRight as ot, Sparkles as p, Activity as pt, EyeOff as q, Wifi as r, CircleCheck as rt, UserPlus as s, ChevronDown as st, Zap as t, Circle as tt, TrendingUp as u, ArrowUpRight as ut, Settings as v, Receipt as w, Search as x, Server as y, Landmark as z };
+export { DollarSign as $, Package as A, KeyRound as B, Rocket as C, Pencil as D, Phone as E, Lock as F, Gauge as G, Inbox as H, LoaderCircle as I, EyeOff as J, Facebook as K, Link2 as L, Mail as M, MailCheck as N, PanelLeft as O, LogOut as P, Earth as Q, LayoutDashboard as R, Save as S, Plus as T, Headset as U, Instagram as V, Globe as W, Ellipsis as X, ExternalLink as Y, EllipsisVertical as Z, ShieldAlert as _, Users as a, CircleCheck as at, Send as b, Upload as c, ChevronRight as ct, Trash2 as d, Building2 as dt, CreditCard as et, Star as f, ArrowUpRight as ft, ShieldCheck as g, Activity as gt, ShieldOff as h, ArrowDown as ht, Wallet as i, CircleDollarSign as it, Menu as j, Palette as k, TriangleAlert as l, ChevronDown as lt, Smartphone as m, ArrowLeft as mt, X as n, Clock as nt, User as o, CircleAlert as ot, Sparkles as p, ArrowRight as pt, Eye as q, Wifi as r, Circle as rt, UserPlus as s, ChevronUp as st, Zap as t, Copy as tt, TrendingUp as u, Check as ut, Settings as v, Receipt as w, Search as x, Server as y, Landmark as z };

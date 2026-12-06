@@ -1,7 +1,7 @@
 import { r as __toESM, t as __commonJSMin } from "../../_runtime.mjs";
 import { l as require_react_dom, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
 import { i as parseHref, r as normalizeProtocolRelative } from "../tanstack__history.mjs";
-import { p as require_jsx_runtime } from "../@radix-ui/react-avatar+[...].mjs";
+import { y as require_jsx_runtime } from "../@radix-ui/react-accordion+[...].mjs";
 import { PassThrough, Readable } from "node:stream";
 import { createRequire as __createRequire } from "node:module";
 function __require() {

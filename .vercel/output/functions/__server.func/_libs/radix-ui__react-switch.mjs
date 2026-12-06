@@ -1,8 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
 import { t as composeEventHandlers } from "./radix-ui__primitive.mjs";
-import { f as useComposedRefs, o as createContextScope, p as require_jsx_runtime, s as Primitive } from "./@radix-ui/react-avatar+[...].mjs";
-import { v as useControllableState } from "./@radix-ui/react-dialog+[...].mjs";
+import { f as createContextScope, l as useControllableState, p as Primitive, v as useComposedRefs, y as require_jsx_runtime } from "./@radix-ui/react-accordion+[...].mjs";
 import { b as useSize } from "./@radix-ui/react-dropdown-menu+[...].mjs";
 // node_modules/@radix-ui/react-switch/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);

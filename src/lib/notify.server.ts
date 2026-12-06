@@ -4,7 +4,10 @@
 type SupabaseLike = {
   from: (t: string) => {
     select: (c: string) => {
-      eq: (col: string, val: string) => {
+      eq: (
+        col: string,
+        val: string,
+      ) => {
         maybeSingle?: () => PromiseLike<{ data: unknown; error: unknown }>;
       } & PromiseLike<{ data: unknown; error: unknown }>;
     };
@@ -22,24 +25,35 @@ function fromAddress() {
 }
 
 function shell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) {
-  const cta = ctaLabel && ctaUrl
-    ? `<div style="margin-top:24px;text-align:center;"><a href="${ctaUrl}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:13px 24px;border-radius:10px;text-decoration:none;font-family:Inter,Arial,sans-serif;font-size:14px;">${ctaLabel}</a></div>`
-    : "";
+  const cta =
+    ctaLabel && ctaUrl
+      ? `<div style="margin-top:24px;text-align:center;"><a href="${ctaUrl}" style="display:inline-block;background:linear-gradient(135deg,#38BDF8,#34D399);color:#050B1F;font-weight:600;padding:13px 24px;border-radius:10px;text-decoration:none;font-family:Inter,Arial,sans-serif;font-size:14px;">${ctaLabel}</a></div>`
+      : "";
   return `<!doctype html><html><body style="margin:0;padding:0;background:#050B1F;font-family:Inter,Segoe UI,Arial,sans-serif;color:#E6EEF8;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050B1F;"><tr><td align="center" style="padding:32px 16px;"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">${BRAND_HEAD}<tr><td style="background:linear-gradient(180deg,#0B1530,#0A1128);border:1px solid #1E293B;border-radius:16px;padding:32px;box-shadow:0 20px 60px -20px rgba(56,189,248,0.25);"><h1 style="font-family:'Space Grotesk',Segoe UI,Arial,sans-serif;font-size:22px;font-weight:700;margin:0 0 14px;color:#F8FAFC;letter-spacing:-0.01em;">${title}</h1><div style="font-size:15px;line-height:1.65;color:#CBD5E1;">${inner}</div>${cta}</td></tr>${BRAND_FOOT}</table></td></tr></table></body></html>`;
 }
 
 function detailBlock(rows: Array<[string, string]>) {
   return `<div style="background:#050B1F;border:1px solid #1E293B;border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#E6EEF8;margin-top:12px;">${rows
-    .map(([k, v], i) => `<div${i ? ' style="margin-top:6px;"' : ""}><span style="color:#64748B;">${k}:</span> ${v}</div>`)
+    .map(
+      ([k, v], i) =>
+        `<div${i ? ' style="margin-top:6px;"' : ""}><span style="color:#64748B;">${k}:</span> ${v}</div>`,
+    )
     .join("")}</div>`;
 }
 
-export function brandedShell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) { return shell(title, inner, ctaLabel, ctaUrl); }
+export function brandedShell(title: string, inner: string, ctaLabel?: string, ctaUrl?: string) {
+  return shell(title, inner, ctaLabel, ctaUrl);
+}
 
-
-
-export async function sendResend(to: string | string[], subject: string, html: string): Promise<{ sent: number; id?: string; recipients: string[] }> {
-  const key = process.env.RESEND_API_KEY_CURRENT || process.env.RESEND_API_KEY_OVERRIDE || process.env.RESEND_API_KEY;
+export async function sendResend(
+  to: string | string[],
+  subject: string,
+  html: string,
+): Promise<{ sent: number; id?: string; recipients: string[] }> {
+  const key =
+    process.env.RESEND_API_KEY_CURRENT ||
+    process.env.RESEND_API_KEY_OVERRIDE ||
+    process.env.RESEND_API_KEY;
   if (!key) throw new Error("Resend API key is not configured");
   const recipients = Array.isArray(to) ? to : [to];
   const clean = recipients.filter((e): e is string => typeof e === "string" && e.includes("@"));
@@ -65,7 +79,7 @@ export async function sendResend(to: string | string[], subject: string, html: s
     });
     const body = await res.text();
     if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 500)}`);
-    const parsed = body ? JSON.parse(body) as { id?: string } : {};
+    const parsed = body ? (JSON.parse(body) as { id?: string }) : {};
     console.info(`[notify] email accepted by Resend${parsed.id ? ` (${parsed.id})` : ""}`);
     return { sent: clean.length, id: parsed.id, recipients: clean };
   } catch (e) {
@@ -83,10 +97,18 @@ type InvoiceLike = {
   payment_method?: string | null;
   payment_reference?: string | null;
 };
-type ClientLike = { email?: string | null; full_name?: string | null; client_domain?: string | null };
+type ClientLike = {
+  email?: string | null;
+  full_name?: string | null;
+  client_domain?: string | null;
+};
 
-function money(inv: InvoiceLike) { return `${inv.currency ?? "PKR"} ${Number(inv.amount ?? 0).toLocaleString()}`; }
-function origin() { return process.env.PUBLIC_APP_URL || "https://hosting.issvisionhub.online"; }
+function money(inv: InvoiceLike) {
+  return `${inv.currency ?? "PKR"} ${Number(inv.amount ?? 0).toLocaleString()}`;
+}
+function origin() {
+  return process.env.PUBLIC_APP_URL || "https://hosting.issvisionhub.online";
+}
 
 export async function adminEmails(supabase: SupabaseLike): Promise<string[]> {
   const rolesRes = await supabase.from("user_roles").select("user_id").eq("role", "admin");
@@ -112,51 +134,127 @@ export function emailInvoiceCreated(inv: InvoiceLike, client: ClientLike) {
   ];
   if (inv.due_date) rows.push(["Due", new Date(inv.due_date).toLocaleDateString()]);
   if (inv.description) rows.push(["For", inv.description]);
-  const inner = `<p style="margin:0 0 8px;">Hi ${client.full_name ?? "there"}, your latest hosting invoice is ready.</p>${detailBlock(rows)}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">Bank / JazzCash / Easypaisa details are shown inside your portal. After payment, submit the transaction reference so we can confirm it quickly.</p>`;
-  return { subject: `New invoice ${inv.invoice_number} — ${money(inv)}`, html: shell("New invoice ready", inner, "View & pay invoice", `${origin()}/billing`) };
+  const inner = `<p style="margin:0 0 8px;">Hi ${client.full_name ?? "there"}, your latest hosting invoice is ready.</p>${detailBlock(rows)}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">NayaPay (Ibtsam Anser · 0349 9876739), Bank, and JazzCash details are shown inside your portal. After payment, submit the transaction reference so we can confirm it quickly.</p>`;
+  return {
+    subject: `New invoice ${inv.invoice_number} — ${money(inv)}`,
+    html: shell("New invoice ready", inner, "View & pay invoice", `${origin()}/billing`),
+  };
 }
 
 export function emailInvoicePaid(inv: InvoiceLike, client: ClientLike) {
-  const inner = `<p style="margin:0 0 8px;">Thanks ${client.full_name ?? "there"} — we've marked your invoice as <strong style="color:#34D399;">paid</strong>.</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)]])}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">Your hosting continues without interruption. A copy of this receipt lives in your portal.</p>`;
-  return { subject: `Payment received — ${inv.invoice_number}`, html: shell("Payment received ✓", inner, "Open portal", `${origin()}/billing`) };
+  const inner = `<p style="margin:0 0 8px;">Thanks ${client.full_name ?? "there"} — we've marked your invoice as <strong style="color:#34D399;">paid</strong>.</p>${detailBlock(
+    [
+      ["Invoice", inv.invoice_number ?? "—"],
+      ["Amount", money(inv)],
+    ],
+  )}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">Your hosting continues without interruption. A copy of this receipt lives in your portal.</p>`;
+  return {
+    subject: `Payment received — ${inv.invoice_number}`,
+    html: shell("Payment received ✓", inner, "Open portal", `${origin()}/billing`),
+  };
 }
 
 export function emailInvoiceFailed(inv: InvoiceLike, client: ClientLike) {
   const inner = `<p>Hi ${client.full_name ?? "there"}, we could not confirm payment for invoice <strong>${inv.invoice_number}</strong> (${money(inv)}). Please re-submit your payment reference from the billing page, or message us on WhatsApp so we can help.</p>`;
-  return { subject: `Action needed — invoice ${inv.invoice_number}`, html: shell("Payment could not be confirmed", inner, "Resubmit payment", `${origin()}/billing`) };
+  return {
+    subject: `Action needed — invoice ${inv.invoice_number}`,
+    html: shell("Payment could not be confirmed", inner, "Resubmit payment", `${origin()}/billing`),
+  };
 }
 
 export function emailInvoiceCancelled(inv: InvoiceLike, client: ClientLike) {
   const inner = `<p>Hi ${client.full_name ?? "there"}, invoice <strong>${inv.invoice_number}</strong> (${money(inv)}) has been cancelled by our team. You don't need to do anything.</p>`;
-  return { subject: `Invoice cancelled — ${inv.invoice_number}`, html: shell("Invoice cancelled", inner) };
+  return {
+    subject: `Invoice cancelled — ${inv.invoice_number}`,
+    html: shell("Invoice cancelled", inner),
+  };
 }
 
 export function emailPaymentSubmittedToClient(inv: InvoiceLike, client: ClientLike) {
-  const inner = `<p>Thanks ${client.full_name ?? "there"} — we received your payment details for invoice <strong>${inv.invoice_number}</strong>. Our team will verify and mark it paid shortly.</p>${detailBlock([["Method", inv.payment_method ?? "—"], ["Reference", inv.payment_reference ?? "—"], ["Amount", money(inv)]])}`;
-  return { subject: `Payment details received — ${inv.invoice_number}`, html: shell("We've got it — verifying now", inner, "Open portal", `${origin()}/billing`) };
+  const inner = `<p>Thanks ${client.full_name ?? "there"} — we received your payment details for invoice <strong>${inv.invoice_number}</strong>. Our team will verify and mark it paid shortly.</p>${detailBlock(
+    [
+      ["Method", inv.payment_method ?? "—"],
+      ["Reference", inv.payment_reference ?? "—"],
+      ["Amount", money(inv)],
+    ],
+  )}`;
+  return {
+    subject: `Payment details received — ${inv.invoice_number}`,
+    html: shell("We've got it — verifying now", inner, "Open portal", `${origin()}/billing`),
+  };
 }
 
 export function emailPaymentSubmittedToAdmin(inv: InvoiceLike, client: ClientLike) {
-  const inner = `<p>${client.full_name ?? client.email ?? "A client"} (${client.client_domain ?? "—"}) submitted payment details for review.</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["Method", inv.payment_method ?? "—"], ["Reference", inv.payment_reference ?? "—"]])}`;
-  return { subject: `Payment submitted — ${inv.invoice_number}`, html: shell("Payment awaiting verification", inner, "Review in admin", `${origin()}/admin/invoices`) };
+  const inner = `<p>${client.full_name ?? client.email ?? "A client"} (${client.client_domain ?? "—"}) submitted payment details for review.</p>${detailBlock(
+    [
+      ["Invoice", inv.invoice_number ?? "—"],
+      ["Amount", money(inv)],
+      ["Method", inv.payment_method ?? "—"],
+      ["Reference", inv.payment_reference ?? "—"],
+    ],
+  )}`;
+  return {
+    subject: `Payment submitted — ${inv.invoice_number}`,
+    html: shell(
+      "Payment awaiting verification",
+      inner,
+      "Review in admin",
+      `${origin()}/admin/invoices`,
+    ),
+  };
 }
 
 export function emailNewInvoiceToAdmin(inv: InvoiceLike, client: ClientLike) {
-  const inner = `<p>An invoice was issued to ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}).</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["For", inv.description ?? "Monthly hosting"]])}`;
-  return { subject: `Invoice issued — ${inv.invoice_number} (${money(inv)})`, html: shell("Invoice issued", inner, "Open admin", `${origin()}/admin/invoices`) };
+  const inner = `<p>An invoice was issued to ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}).</p>${detailBlock(
+    [
+      ["Invoice", inv.invoice_number ?? "—"],
+      ["Amount", money(inv)],
+      ["For", inv.description ?? "Monthly hosting"],
+    ],
+  )}`;
+  return {
+    subject: `Invoice issued — ${inv.invoice_number} (${money(inv)})`,
+    html: shell("Invoice issued", inner, "Open admin", `${origin()}/admin/invoices`),
+  };
 }
 
-export function emailInvoiceStatusToAdmin(inv: InvoiceLike, client: ClientLike, status: "paid" | "failed" | "cancelled") {
-  const label = status === "paid" ? "marked paid" : status === "failed" ? "marked failed" : "cancelled";
-  const inner = `<p>Invoice <strong>${inv.invoice_number}</strong> for ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}) was ${label}.</p>${detailBlock([["Invoice", inv.invoice_number ?? "—"], ["Amount", money(inv)], ["Status", status]])}`;
-  return { subject: `Invoice ${label} — ${inv.invoice_number}`, html: shell("Invoice status updated", inner, "Open admin", `${origin()}/admin/invoices`) };
+export function emailInvoiceStatusToAdmin(
+  inv: InvoiceLike,
+  client: ClientLike,
+  status: "paid" | "failed" | "cancelled",
+) {
+  const label =
+    status === "paid" ? "marked paid" : status === "failed" ? "marked failed" : "cancelled";
+  const inner = `<p>Invoice <strong>${inv.invoice_number}</strong> for ${client.full_name ?? client.email ?? "a client"} (${client.client_domain ?? "—"}) was ${label}.</p>${detailBlock(
+    [
+      ["Invoice", inv.invoice_number ?? "—"],
+      ["Amount", money(inv)],
+      ["Status", status],
+    ],
+  )}`;
+  return {
+    subject: `Invoice ${label} — ${inv.invoice_number}`,
+    html: shell("Invoice status updated", inner, "Open admin", `${origin()}/admin/invoices`),
+  };
 }
 
-export function emailActivationCode(input: { role: "admin" | "client"; email: string; code: string; full_name?: string | null; domain?: string | null }) {
+export function emailActivationCode(input: {
+  role: "admin" | "client";
+  email: string;
+  code: string;
+  full_name?: string | null;
+  domain?: string | null;
+}) {
   const portal = `${origin()}/auth`;
   const roleLabel = input.role === "admin" ? "administrator" : "client";
-  const rows: Array<[string, string]> = [["Login email", input.email], ["One-time code", input.code]];
+  const rows: Array<[string, string]> = [
+    ["Login email", input.email],
+    ["One-time code", input.code],
+  ];
   if (input.domain) rows.push(["Website", input.domain]);
   const inner = `<p style="margin:0 0 8px;">Hi ${input.full_name ?? "there"}, your ISS VisionHub ${roleLabel} access has been prepared.</p><p style="margin:0 0 8px;">Open the portal, choose <strong>Activate account</strong>, enter this one-time code, then set your own password.</p>${detailBlock(rows)}<p style="margin-top:16px;font-size:13px;color:#94A3B8;">This code can only be used once. If you did not expect this email, please contact ISS VisionHub support.</p>`;
-  return { subject: `Your ISS VisionHub access code`, html: shell("Activate your portal access", inner, "Activate account", portal) };
+  return {
+    subject: `Your ISS VisionHub access code`,
+    html: shell("Activate your portal access", inner, "Activate account", portal),
+  };
 }

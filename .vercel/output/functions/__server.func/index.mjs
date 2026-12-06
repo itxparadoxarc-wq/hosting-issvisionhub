@@ -20,20 +20,61 @@ var headers = ((m) => function headersRouteRule(event) {
 var findRouteRules = /* @__PURE__ */ (() => {
 	const $0 = [{
 		name: "headers",
+		route: "/logo.png",
+		handler: headers,
+		options: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" }
+	}], $1 = [{
+		name: "headers",
+		route: "/favicon.ico",
+		handler: headers,
+		options: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" }
+	}], $2 = [{
+		name: "headers",
+		route: "/robots.txt",
+		handler: headers,
+		options: { "cache-control": "public, max-age=86400" }
+	}], $3 = [{
+		name: "headers",
+		route: "/_serverFn/**",
+		handler: headers,
+		options: { "cache-control": "no-store" }
+	}], $4 = [{
+		name: "headers",
 		route: "/assets/**",
 		handler: headers,
 		options: { "cache-control": "public, max-age=31536000, immutable" }
+	}], $5 = [{
+		name: "headers",
+		route: "/**",
+		handler: headers,
+		options: {
+			"x-content-type-options": "nosniff",
+			"x-frame-options": "SAMEORIGIN",
+			"referrer-policy": "strict-origin-when-cross-origin",
+			"permissions-policy": "camera=(), microphone=(), geolocation=()"
+		}
 	}];
 	return (m, p) => {
 		let r = [];
 		if (p.charCodeAt(p.length - 1) === 47) p = p.slice(0, -1) || "/";
+		if (p === "/logo.png") r.unshift({ data: $0 });
+		else if (p === "/favicon.ico") r.unshift({ data: $1 });
+		else if (p === "/robots.txt") r.unshift({ data: $2 });
 		let s = p.split("/");
 		if (s.length > 1) {
-			if (s[1] === "assets") r.unshift({
-				data: $0,
+			if (s[1] === "_serverFn") r.unshift({
+				data: $3,
+				params: { "_": s.slice(2).join("/") }
+			});
+			else if (s[1] === "assets") r.unshift({
+				data: $4,
 				params: { "_": s.slice(2).join("/") }
 			});
 		}
+		r.unshift({
+			data: $5,
+			params: { "_": s.slice(1).join("/") }
+		});
 		return r;
 	};
 })();

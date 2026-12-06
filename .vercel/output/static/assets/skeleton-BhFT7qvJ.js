@@ -1,1 +1,0 @@
-import{c as e}from"./createLucideIcon-Bzn0nnhC.js";import{b as t}from"./index-BCmM3QUZ.js";var n=t();function r({className:t,...r}){return(0,n.jsx)(`div`,{className:e(`animate-pulse rounded-md bg-primary/10`,t),...r})}export{r as t};

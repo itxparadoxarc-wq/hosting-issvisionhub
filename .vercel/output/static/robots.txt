@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /checkout
+Disallow: /dashboard
+Disallow: /billing
+Disallow: /settings
+Disallow: /admin
+Disallow: /auth
+Disallow: /reset-password

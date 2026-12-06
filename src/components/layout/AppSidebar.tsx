@@ -1,11 +1,30 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  LayoutDashboard, CreditCard, Settings, LogOut, ShieldAlert, Users, Receipt, Inbox, KeyRound, Wallet, Package,
+  LayoutDashboard,
+  CreditCard,
+  Settings,
+  LogOut,
+  ShieldAlert,
+  Users,
+  Receipt,
+  Inbox,
+  KeyRound,
+  Wallet,
+  Package,
+  ExternalLink,
 } from "lucide-react";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarFooter,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/brand/Logo";
@@ -13,6 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useRole } from "@/hooks/use-role";
 import { useQueryClient } from "@tanstack/react-query";
+import { CONTACT } from "@/lib/contact";
 
 type Item = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -42,9 +62,7 @@ const adminGroups: { label: string; items: Item[] }[] = [
   },
   {
     label: "Account",
-    items: [
-      { title: "Settings", url: "/settings", icon: Settings },
-    ],
+    items: [{ title: "Settings", url: "/settings", icon: Settings }],
   },
 ];
 
@@ -77,8 +95,8 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className="flex h-14 items-center px-2">
-          <Logo collapsed={collapsed} />
+        <div className="flex h-14 items-center px-1.5">
+          <Logo collapsed={collapsed} asLink to={isAdmin ? "/admin" : "/dashboard"} />
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-0">
@@ -91,19 +109,34 @@ export function AppSidebar() {
             )}
             <SidebarGroupContent>
               <SidebarMenu>
-                {g.items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                      <Link to={item.url} className="group relative flex items-center gap-2.5">
-                        <item.icon className="h-4 w-4 shrink-0" />
-                        <span>{item.title}</span>
-                        {isActive(item.url) && (
-                          <span className="absolute inset-y-1 left-0 w-0.5 rounded-r bg-gradient-brand" />
-                        )}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {g.items.map((item) => {
+                  const active = isActive(item.url);
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={item.title}
+                        className="data-[active=true]:bg-primary/12 data-[active=true]:text-primary"
+                      >
+                        <Link
+                          to={item.url}
+                          aria-current={active ? "page" : undefined}
+                          className="group relative flex items-center gap-2.5"
+                        >
+                          <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{item.title}</span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-y-1 left-0 w-0.5 rounded-r bg-gradient-brand"
+                            />
+                          )}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -112,8 +145,21 @@ export function AppSidebar() {
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="issvisionhub.online">
+              <a
+                href={CONTACT.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Main website</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
             <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out">
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Sign out</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

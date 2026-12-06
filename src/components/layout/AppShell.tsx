@@ -12,7 +12,7 @@ export function AppShell({ children, user }: { children: ReactNode; user?: User 
         <TopBar user={user}>
           <SidebarTrigger className="-ml-1" />
         </TopBar>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
           <div className="mx-auto w-full max-w-[1400px]">{children}</div>
         </main>
       </SidebarInset>
