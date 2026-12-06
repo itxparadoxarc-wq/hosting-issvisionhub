@@ -1,17 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowRight, Rocket, ShieldCheck, Globe, Zap, Server, LifeBuoy, Activity, Gauge, Check } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Rocket, ShieldCheck, Globe, Zap, Server, LifeBuoy, Activity, Gauge, Check, Mail } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { WhatsAppFab } from "@/components/contact/ContactCard";
 import { CONTACT, mailtoLink } from "@/lib/contact";
+import { HOSTING_PLANS } from "@/lib/plans";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,35 +19,8 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const PLANS = [
-  {
-    name: "Starter",
-    price: "PKR 4,999",
-    cadence: "/month",
-    tagline: "For a professional single-site presence.",
-    features: ["1 website hosted", "Automatic SSL", "Custom domain", "Monthly uptime report", "Email support"],
-    highlight: false,
-  },
-  {
-    name: "Business",
-    price: "PKR 9,999",
-    cadence: "/month",
-    tagline: "For growing brands that need more.",
-    features: ["Up to 3 websites", "Priority deployments", "Automatic SSL & backups", "Performance monitoring", "Priority support (24h)"],
-    highlight: true,
-  },
-  {
-    name: "Enterprise",
-    price: "Custom",
-    cadence: "",
-    tagline: "For large sites & custom SLAs.",
-    features: ["Unlimited websites", "Dedicated success manager", "Custom SLA & uptime guarantee", "Advanced analytics", "White-glove support"],
-    highlight: false,
-  },
-];
-
 function LandingPage() {
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -100,7 +67,7 @@ function LandingPage() {
             { icon: Globe, title: "Custom domains", body: "Bring your brand — connect any domain with a single click." },
             { icon: Gauge, title: "Real-time metrics", body: "Bandwidth, response times and Core Web Vitals in one view." },
             { icon: Server, title: "Managed infrastructure", body: "We handle uptime, scaling and backups. You focus on your product." },
-            { icon: LifeBuoy, title: "White-glove support", body: "A dedicated success team, plus in-portal tickets and chat." },
+            { icon: Mail, title: "Email notifications", body: "Transactional email API with daily and monthly send limits managed for you." },
           ].map((f) => (
             <div key={f.title} className="group relative overflow-hidden rounded-2xl border border-border bg-card/60 p-6 backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/40">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-brand-soft ring-1 ring-inset ring-white/10">
@@ -122,13 +89,13 @@ function LandingPage() {
             Choose your <span className="text-gradient-brand">plan</span>
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-            Request a plan and our team will get back to you with next steps and payment details.
+            Pick a plan and complete checkout in under a minute — card or Easypaisa.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {PLANS.map((p) => (
-            <Card key={p.name} className={`relative flex flex-col border-border bg-card/60 p-6 backdrop-blur ${p.highlight ? "border-primary/50 shadow-glow" : ""}`}>
+        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          {HOSTING_PLANS.map((p) => (
+            <Card key={p.slug} className={`relative flex flex-col border-border bg-card/60 p-6 backdrop-blur ${p.highlight ? "border-primary/50 shadow-glow" : ""}`}>
               {p.highlight && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-brand px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[oklch(0.14_0.03_250)]">
                   Most popular
@@ -137,10 +104,13 @@ function LandingPage() {
               <h3 className="font-display text-xl font-semibold">{p.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1">
-                <span className="font-display text-3xl font-semibold">{p.price}</span>
+                <span className="font-display text-3xl font-semibold">{p.priceLabel}</span>
                 <span className="text-sm text-muted-foreground">{p.cadence}</span>
               </div>
-              <ul className="mt-5 space-y-2 text-sm">
+              {p.slug === "email-notifications" && (
+                <p className="mt-1 text-[11px] text-muted-foreground">+ applicable tax</p>
+              )}
+              <ul className="mt-5 space-y-2 text-sm flex-1">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -151,9 +121,15 @@ function LandingPage() {
               <Button
                 className={`mt-6 w-full ${p.highlight ? "bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow" : ""}`}
                 variant={p.highlight ? "default" : "outline"}
-                onClick={() => setSelectedPlan(p.name)}
+                onClick={() => {
+                  if (p.priceMonthly === 0) {
+                    window.location.href = mailtoLink(`Enterprise plan inquiry`, `Hi ISS VisionHub, I am interested in the Enterprise plan.`);
+                    return;
+                  }
+                  navigate({ to: "/checkout", search: { plan: p.slug } });
+                }}
               >
-                Request {p.name}
+                {p.priceMonthly === 0 ? "Contact sales" : `Buy ${p.name}`}
               </Button>
             </Card>
           ))}
@@ -171,56 +147,9 @@ function LandingPage() {
         </div>
       </footer>
 
-      <RequestPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
       <WhatsAppFab prefill="Hi ISS VisionHub! I'd like to learn about your hosting plans." />
       <Zap className="hidden" />
+      <LifeBuoy className="hidden" />
     </div>
-  );
-}
-
-function RequestPlanDialog({ plan, onClose }: { plan: string | null; onClose: () => void }) {
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [website, setWebsite] = useState("");
-  const [company, setCompany] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit() {
-    if (!plan) return;
-    if (!fullName || !email) return toast.error("Name and email are required");
-    setBusy(true);
-    const { error } = await supabase.from("plan_requests").insert({
-      full_name: fullName, email, website: website || null, company: company || null,
-      plan, message: message || null,
-    });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Request sent — we'll be in touch shortly.");
-    setFullName(""); setEmail(""); setWebsite(""); setCompany(""); setMessage("");
-    onClose();
-  }
-
-  return (
-    <Dialog open={!!plan} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Request the {plan} plan</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div><Label className="text-xs">Full name</Label><Input className="mt-1" value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
-          <div><Label className="text-xs">Email</Label><Input type="email" className="mt-1" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div><Label className="text-xs">Website (optional)</Label><Input className="mt-1" placeholder="acme.com" value={website} onChange={(e) => setWebsite(e.target.value)} /></div>
-          <div><Label className="text-xs">Company (optional)</Label><Input className="mt-1" value={company} onChange={(e) => setCompany(e.target.value)} /></div>
-          <div><Label className="text-xs">Message (optional)</Label><Textarea className="mt-1" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={busy} className="bg-gradient-brand text-[oklch(0.14_0.03_250)] font-semibold shadow-glow">
-            {busy ? "Sending…" : "Send request"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
