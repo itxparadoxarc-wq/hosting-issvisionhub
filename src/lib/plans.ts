@@ -1,5 +1,5 @@
 // Canonical hosting plan catalog.
-// MAIN PRICING (2026-12-06, single source of truth — change the price here and it updates everywhere):
+// MAIN PRICING (2026-12-07, single source of truth — change the price here and it updates everywhere):
 // Email Notifications: PKR 2,250 via NayaPay / manual (0% tax), PKR 2,550 via card (incl. PKR 300 processing fee).
 export const EMAIL_NAYAPAY_PRICE = 2250; // NayaPay / manual total, 0% tax
 export const EMAIL_CARD_FEE = 300; // card processing fee added on top of the plan price
